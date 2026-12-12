@@ -132,12 +132,23 @@ export async function createCourt(
       throw new Error("Invalid rig " + key + ": " + parts.map((n) => n.name));
     for (const part of parts) part.rotationQuaternion = null;
     if (arm) arm.parent = body;
+    const legs =
+      key[1] === "n"
+        ? ["ForeL", "ForeR", "HindL", "HindR"].map((name) => {
+            const leg = find(name);
+            if (!leg) throw new Error("Missing horse joint " + name);
+            leg.parent = body;
+            return leg;
+          })
+        : undefined;
     return {
       root: instance,
       body,
       arm,
+      legs,
       base,
-      yaw: instance.rotation.y,
+      // Turn the mounts in profile so the rider never masks the horse.
+      yaw: instance.rotation.y + (key[1] === "n" ? 0.99 : 0),
       role: key[1],
     };
   }
