@@ -39,3 +39,29 @@ test("play through mate on the rendered board, restart and reverse", async ({
   await expect(page.locator("#throne")).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
+
+test("the optional horizon streams on demand and a failed request allows retry", async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route("**/sovereigns.glb", (route) =>
+    ++attempts === 1
+      ? route.fulfill({ status: 404, body: "missing" })
+      : route.continue(),
+  );
+  await page.goto("/");
+  await expect(page.locator("output")).toHaveText("Dawn to move");
+  expect(attempts).toBe(0);
+  const warning = page.waitForEvent("console", (m) =>
+    m.text().includes("Distant scenery unavailable"),
+  );
+  await page.click("#throne");
+  await warning;
+  await page.click("#general");
+  await page.mouse.click(685, 490);
+  await page.mouse.click(679, 428);
+  await expect(page.locator("output")).toHaveText("Veil to move");
+  const recovered = page.waitForResponse("**/sovereigns.glb");
+  await page.click("#throne");
+  expect((await recovered).ok()).toBe(true);
+});

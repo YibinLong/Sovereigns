@@ -1,3 +1,4 @@
+import { makeSovereigns } from "./sovereigns";
 import { weatherStone } from "./stone";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
@@ -28,6 +29,8 @@ export async function createCourt(
   scene.clearColor = new Color4(0, 0, 0, 0);
   const camera = new FreeCamera("General", new Vector3(0, 10, 7), scene);
   camera.minZ = 0.1;
+  let sovereigns: Awaited<ReturnType<typeof makeSovereigns>> | undefined;
+  let loadingGods = false;
   let dirty = true;
   let low = false,
     reverse = false;
@@ -35,6 +38,18 @@ export async function createCourt(
     dirty = true;
     low = throne;
     reverse = flip;
+    sovereigns?.view(low, reverse);
+    if (low && !sovereigns && !loadingGods) {
+      loadingGods = true;
+      void makeSovereigns(scene)
+        .then((loaded) => {
+          sovereigns = loaded;
+          loaded.view(low, reverse);
+          dirty = true;
+        })
+        .catch((error) => console.warn("Distant scenery unavailable", error))
+        .finally(() => (loadingGods = false));
+    }
     const aspect = engine.getAspectRatio(camera);
     camera.fov = 0.68;
     const zoom = Math.max(1, (low ? 1.6 : 1.12) / aspect);
@@ -68,6 +83,7 @@ export async function createCourt(
   shadows.normalBias = 0.006;
   await ImportMeshAsync("/court.glb", scene);
   weatherStone(scene);
+
   const terrace = scene.getNodeByName("Terrace")!;
   for (const m of terrace.getChildMeshes()) m.receiveShadows = true;
   const army = new Map<string, ReturnType<typeof spawn>[]>();
@@ -113,6 +129,8 @@ export async function createCourt(
     });
   }
   function sync(game: Match) {
+    const last = game.history.at(-1);
+    if (last) sovereigns?.acknowledge(last.ply, !!last.capture, last.check);
     mark(undefined, []);
     const used = new Map<string, number>();
     for (const square of SQUARES) {
@@ -155,7 +173,7 @@ export async function createCourt(
     dirty = true;
   });
   engine.runRenderLoop(() => {
-    if (!dirty) return;
+    if (!sovereigns?.tick(performance.now()) && !dirty) return;
     scene.render();
     dirty = !scene.isReady();
   });

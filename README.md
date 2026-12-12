@@ -33,3 +33,9 @@ The original distant valley matte in public/valley.png was generated with OpenAI
 ~~~powershell
 & $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/build_scene.py
 ~~~
+
+In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Each mask has a crown and the court includes a skyline of spires. The shader reads vertex pigments from the GLB.
+
+~~~powershell
+& $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/sovereigns.py
+~~~
