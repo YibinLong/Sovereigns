@@ -22,3 +22,9 @@ Next, add reliable local match recovery, result actions and move history, keepin
 The shared-screen game now restores from a versioned replay plus a validated terminal declaration. Match log includes keyboard entry, history, resignation and draw actions. Tested refresh during animation, cancellation, underpromotion, draw and resignation recovery, stale tabs, damaged records and unavailable storage. 22 unit tests and 6 production Chrome tests passed.
 
 Next, implement authoritative invitation rooms with separate guest credentials, resync and two-browser testing. Local agreement assumes both players share one screen. Online agreement must require two distinct seats. Do not trust a remote declaration or client-provided side. Keep remote state separate from the local save. See the remaining art, audio and performance work above.
+
+## Guest rooms
+
+Wrangler serves static files and one SQLite-backed Durable Object per match. The room creates HttpOnly guest seats, redeems one invitation, and accepts only versioned actions. The server sends a full match snapshot on updates and reconnects. Match log now offers and accepts draws independently. Guest credentials expire after seven days. The local game stays separate.
+
+Verification on the local Workers runtime included 24 unit tests and 10 Chrome tests. Two profiles played through checkmate at different speeds and restored a seat. Two simultaneous redemptions produced one success. A disconnected guest reconnected and a duplicate delivery applied only once. The first public Worker deployment targeted sovereigns.valley-of-kings.workers.dev. Verify live status separately from deployment acceptance.

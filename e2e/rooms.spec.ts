@@ -1,0 +1,175 @@
+import { test, expect, type Browser, type Page } from "@playwright/test";
+
+async function players(browser: Browser) {
+  const host = await browser.newPage();
+  const guest = await browser.newPage();
+  await host.goto("/");
+  await expect(host.locator("output")).toHaveText("Dawn to move", {
+    timeout: 15000,
+  });
+  await host.click("#challenge");
+  await expect(host.locator("#link")).toBeVisible({ timeout: 15000 });
+  const link = await host.inputValue("#link");
+  await guest.goto(link);
+  await expect(guest.locator("#seat")).toContainText("Veil · Connected", {
+    timeout: 15000,
+  });
+  await expect(host.locator("#seat")).toContainText("Dawn · Connected");
+  expect(guest.url()).not.toContain("#invite");
+  await host.selectOption("#pace", "Epic");
+  await guest.selectOption("#pace", "Instant");
+  return { host, guest, link };
+}
+async function order(page: Page, text: string) {
+  await page.click("#journal");
+  await page.fill("#notation", text);
+  await page.press("#notation", "Enter");
+  await expect(page.locator("#ledger")).toBeHidden();
+}
+
+test("one-use link, two perspectives, reload and checkmate", async ({
+  browser,
+}) => {
+  const { host, guest, link } = await players(browser);
+  const stranger = await browser.newPage();
+  await stranger.goto(link);
+  await expect(stranger.locator("#notice")).toContainText("already used", {
+    timeout: 15000,
+  });
+  await stranger.close();
+  await guest.click("#journal");
+  await expect(guest.locator("#entry")).toBeHidden();
+  await guest.keyboard.press("Escape");
+  await order(host, "f3");
+  await expect(guest.locator("output")).toHaveText("Veil to move");
+  await guest.reload();
+  await expect(guest.locator("output")).toHaveText("Veil to move", {
+    timeout: 15000,
+  });
+  await order(guest, "e5");
+  await expect(host.locator("output")).toHaveText("Dawn to move");
+  await order(host, "g4");
+  await expect(guest.locator("output")).toHaveText("Veil to move");
+  await order(guest, "Qh4#");
+  for (const page of [host, guest]) {
+    await expect(page.locator("output")).toHaveText("Veil wins");
+    await page.click("#journal");
+    await expect(page.locator("#moves li:last-child span")).toHaveText([
+      "2",
+      "g4",
+      "Qh4#",
+    ]);
+  }
+  await host.reload();
+  await expect(host.locator("output")).toHaveText("Veil wins", {
+    timeout: 15000,
+  });
+  await host.click("#new");
+  await expect(host.locator("output")).toHaveText("Dawn to move", {
+    timeout: 15000,
+  });
+  await host.close();
+  await guest.close();
+});
+
+test("draw requires separate seats", async ({ browser }) => {
+  const { host, guest } = await players(browser);
+  await host.click("#journal");
+  await host.click("#agree");
+  await host.click("#confirm");
+  await expect(guest.locator("#notice")).toContainText("Draw offered");
+  await host.click("#journal");
+  await expect(host.locator("#agree")).toBeDisabled();
+  await guest.click("#journal");
+  await guest.click("#agree");
+  await guest.click("#confirm");
+  for (const page of [host, guest]) {
+    await expect(page.locator("output")).toHaveText("Draw · by agreement");
+    await page.close();
+  }
+});
+
+test("only one browser can redeem a racing invitation", async ({
+  browser,
+  baseURL,
+}) => {
+  const host = await browser.newPage();
+  await host.goto("/");
+  await expect(host.locator("output")).toHaveText("Dawn to move", {
+    timeout: 15000,
+  });
+  await host.click("#challenge");
+  await expect(host.locator("#link")).toBeVisible({ timeout: 15000 });
+  const url = new URL(await host.inputValue("#link"));
+  const id = url.searchParams.get("room");
+  const token = new URLSearchParams(url.hash.slice(1)).get("invite")!;
+  const seats = await Promise.all([browser.newContext(), browser.newContext()]);
+  const results = await Promise.all(
+    seats.map((c) =>
+      c.request.post("/api/rooms/" + id + "/join", {
+        headers: { Origin: baseURL!, "X-Invite": token },
+      }),
+    ),
+  );
+  expect(results.map((r) => r.status()).sort()).toEqual([204, 409]);
+  await Promise.all(seats.map((c) => c.close()));
+  await host.close();
+});
+
+test("reconnect a dropped seat and apply an acknowledged command only once", async ({
+  browser,
+}) => {
+  const { host, guest } = await players(browser);
+  let disconnect: (() => Promise<void>) | undefined;
+  await guest.routeWebSocket("**/live", (ws) => {
+    const server = ws.connectToServer();
+    disconnect = async () => {
+      await server.close();
+      await ws.close();
+    };
+  });
+  await guest.reload();
+  await expect(guest.locator("#seat")).toContainText("Connected", {
+    timeout: 15000,
+  });
+  await disconnect!();
+  await expect(guest.locator("#notice")).toContainText("Reconnecting");
+  await expect(guest.locator("#seat")).toContainText("Connected", {
+    timeout: 15000,
+  });
+  const states = await host.evaluate(async () => {
+    const url = new URL(
+      "/api/rooms/" + new URL(location.href).searchParams.get("room") + "/live",
+      location.href,
+    );
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(url);
+    const packet = JSON.stringify({
+      version: 0,
+      id: crypto.randomUUID(),
+      action: { kind: "move", move: { from: "e2", to: "e4", expectedPly: 0 } },
+    });
+    const versions: number[] = [];
+    return await new Promise<number[]>((resolve, reject) => {
+      socket.onerror = () => reject(Error("Socket unavailable"));
+      socket.onmessage = (e) => {
+        const state = JSON.parse(e.data);
+        if (state.error) {
+          reject(Error(state.error));
+          return;
+        }
+        versions.push(state.version);
+        if (versions.length === 3) {
+          socket.close();
+          resolve(versions);
+        } else socket.send(packet);
+      };
+    });
+  });
+  expect(states).toEqual([0, 1, 1]);
+  await expect(guest.locator("output")).toHaveText("Veil to move");
+  await order(guest, "d5");
+  await expect(host.locator("output")).toHaveText("Dawn to move");
+  await host.close();
+  await guest.close();
+});
