@@ -1,3 +1,6 @@
+import { direct, rest, type Actor } from "../direction/direct";
+import { effects } from "../direction/effects";
+import type { Pace } from "../direction/timing";
 import { makeSovereigns } from "./sovereigns";
 import { weatherStone } from "./stone";
 import { Engine } from "@babylonjs/core/Engines/engine";
@@ -23,6 +26,20 @@ export async function createCourt(
   canvas: HTMLCanvasElement,
   select: (s: Square) => void,
 ) {
+  let active:
+    | { shot: ReturnType<typeof direct>; start: number; settle: () => void }
+    | undefined;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  function skip() {
+    if (!active) return;
+    const { shot, settle } = active;
+    active = undefined;
+    shot.reset();
+    settle();
+    dirty = true;
+    canvas.dispatchEvent(new Event("settled"));
+  }
+  reduced.addEventListener("change", skip);
   const engine = new Engine(canvas, true, { alpha: true });
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -36,6 +53,7 @@ export async function createCourt(
     reverse = false;
   function view(throne: boolean, flip: boolean) {
     dirty = true;
+    skip();
     low = throne;
     reverse = flip;
     sovereigns?.view(low, reverse);
@@ -86,7 +104,10 @@ export async function createCourt(
 
   const terrace = scene.getNodeByName("Terrace")!;
   for (const m of terrace.getChildMeshes()) m.receiveShadows = true;
-  const army = new Map<string, ReturnType<typeof spawn>[]>();
+  const fx = effects(scene);
+  const army = new Map<string, Actor[]>();
+  const actors = new Map<Square, Actor>();
+  let shown: string | undefined;
   function spawn(key: string) {
     const model = scene.getTransformNodeByName(key)!;
     const instance = model.instantiateHierarchy(null, {
@@ -97,7 +118,24 @@ export async function createCourt(
 
     for (const m of instance.getChildMeshes())
       shadows.addShadowCaster(m, false);
-    return instance;
+    const parts = instance.getChildTransformNodes(true);
+    const find = (name: string) =>
+      parts.find((part) => part.name.endsWith(name));
+    const body = find("Body")!,
+      base = find("Base")!,
+      arm = find("Arm");
+    if (!body || !base || (!arm && key[1] !== "r"))
+      throw new Error("Invalid rig " + key + ": " + parts.map((n) => n.name));
+    for (const part of parts) part.rotationQuaternion = null;
+    if (arm) arm.parent = body;
+    return {
+      root: instance,
+      body,
+      arm,
+      base,
+      yaw: instance.rotation.y,
+      role: key[1],
+    };
   }
   for (const color of "wb")
     for (const role of "prnbqk") {
@@ -128,29 +166,60 @@ export async function createCourt(
       r.scaling.setAll(i ? 0.91 : 1.1);
     });
   }
-  function sync(game: Match) {
+  function sync(game: Match, mode: Pace = "Instant") {
+    skip();
     const last = game.history.at(-1);
-    if (last) sovereigns?.acknowledge(last.ply, !!last.capture, last.check);
+
     mark(undefined, []);
-    const used = new Map<string, number>();
-    for (const square of SQUARES) {
-      const piece = game.piece(square);
-      if (!piece) continue;
-      const key = piece.color + piece.type;
-      const group = army.get(key)!;
-      const i = used.get(key) ?? 0;
-      const unit = group[i] ?? (group[i] = spawn(key));
-      unit.setEnabled(true);
-      const { x, z } = coordinates(square);
-      unit.position.set(x, 0, z);
-      for (const mesh of unit.getChildMeshes()) mesh.metadata = { square };
-      used.set(key, i + 1);
+    const previous = shown;
+    shown = game.fen;
+    const snapshot = SQUARES.map((square) => ({
+      square,
+      piece: game.piece(square),
+    }));
+    const history = game.history;
+    function settle() {
+      actors.clear();
+      fx.scars(history);
+      const used = new Map<string, number>();
+      for (const { square, piece } of snapshot) {
+        if (!piece) continue;
+        const key = piece.color + piece.type;
+        const group = army.get(key)!;
+        const i = used.get(key) ?? 0;
+        const unit = group[i] ?? (group[i] = spawn(key));
+        rest(unit);
+        actors.set(square, unit);
+        unit.root.setEnabled(true);
+        const { x, z } = coordinates(square);
+        unit.root.position.set(x, 0, z);
+        for (const mesh of unit.root.getChildMeshes())
+          mesh.metadata = { square };
+        used.set(key, i + 1);
+      }
+      for (const [key, units] of army)
+        for (const spare of units.slice(used.get(key) ?? 0))
+          spare.root.setEnabled(false);
     }
-    for (const [key, units] of army)
-      for (const spare of units.slice(used.get(key) ?? 0))
-        spare.setEnabled(false);
+    if (
+      last &&
+      mode !== "Instant" &&
+      !reduced.matches &&
+      previous === (history.at(-2)?.fenAfter ?? game.save().initialFen)
+    ) {
+      sovereigns?.acknowledge(last.ply, !!last.capture, last.check);
+      const shot = direct(last, actors, camera, fx, mode);
+      active = { shot, start: performance.now(), settle };
+      canvas.dispatchEvent(new Event("presenting"));
+    } else settle();
   }
   canvas.addEventListener("click", (e) => {
+    skip();
+    camera.getViewMatrix(true);
+    for (const { root } of actors.values()) {
+      root.computeWorldMatrix(true);
+      for (const child of root.getDescendants()) child.computeWorldMatrix(true);
+    }
     const ray = scene.createPickingRay(
       e.offsetX,
       e.offsetY,
@@ -173,9 +242,22 @@ export async function createCourt(
     dirty = true;
   });
   engine.runRenderLoop(() => {
-    if (!sovereigns?.tick(performance.now()) && !dirty) return;
+    const now = performance.now();
+    if (active) {
+      const t = (now - active.start) / active.shot.duration;
+      if (t >= 1) skip();
+      else active.shot.frame(t);
+      dirty = true;
+    }
+    if (!sovereigns?.tick(now) && !dirty) return;
     scene.render();
     dirty = !scene.isReady();
   });
-  return { sync, view, mark };
+  async function ready() {
+    // Compile material variants for the instantiated formation before accepting orders.
+    scene.render();
+    await scene.whenReadyAsync();
+    scene.render();
+  }
+  return { sync, view, mark, skip, ready };
 }

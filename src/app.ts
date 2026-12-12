@@ -1,3 +1,4 @@
+import { pace } from "./direction/timing";
 import "./style.css";
 import { Match, type MoveIntent } from "./core/match";
 import { createCourt } from "./world/court";
@@ -6,7 +7,39 @@ const status = document.querySelector("output")!;
 async function boot() {
   let match = new Match();
   let selected: Square | undefined;
-  const court = await createCourt(document.querySelector("canvas")!, select);
+  let ready = false;
+  const court = await createCourt(document.querySelector("canvas")!, (s) => {
+    if (ready) select(s);
+  });
+  court.sync(match);
+  await court.ready();
+  ready = true;
+  const tempo = document.querySelector<HTMLSelectElement>("#pace")!;
+  const skip = document.querySelector<HTMLButtonElement>("#skip")!;
+  const canvas = document.querySelector("canvas")!;
+  try {
+    tempo.value = pace(localStorage.getItem("sovereigns.tempo"));
+  } catch {
+    /* Storage may be disabled. */
+  }
+  tempo.onchange = () => {
+    court.skip();
+    try {
+      localStorage.setItem("sovereigns.tempo", tempo.value);
+    } catch {
+      /* Session only. */
+    }
+  };
+  skip.onclick = court.skip;
+  canvas.addEventListener("presenting", () => {
+    skip.hidden = false;
+  });
+  canvas.addEventListener("settled", () => {
+    skip.hidden = true;
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") court.skip();
+  });
   function render() {
     const result = match.result;
     status.value = result
@@ -16,7 +49,7 @@ async function boot() {
       : (match.turn === "w" ? "Dawn" : "Veil") +
         " to move" +
         (match.check ? " · Check" : "");
-    court.sync(match);
+    court.sync(match, pace(tempo.value));
     selected = undefined;
   }
   function select(square: Square) {
