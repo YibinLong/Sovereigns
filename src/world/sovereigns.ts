@@ -1,6 +1,7 @@
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
+import { makeHosts, prepareHosts } from "./hosts";
 
 const vertexSource = `
 precision highp float;
@@ -24,6 +25,7 @@ varying vec3 tint;
 varying vec3 local;
 varying vec3 norm;
 uniform float side;
+uniform float clock;
 void main(){
  vec3 n=normalize(norm);
  vec3 light=normalize(vec3(-.88*side,.46,.32*side));
@@ -37,7 +39,7 @@ void main(){
  float air=.08+.27*(1.-smoothstep(-5.,-.3,local.y));
  vec3 haze=mix(vec3(.96,.74,.58),vec3(.45,.48,.65),smoothstep(-4.,1.,local.y));
  vec3 result=mix(pow(max(lit,vec3(0.)),vec3(.4545)),haze,air);
- float wisps=.45*sin(local.x*1.52+local.y*6.)+.21*sin(local.x*4.+local.y*10.);
+ float wisps=.45*sin(local.x*1.52+local.y*6.-clock*.18)+.21*sin(local.x*4.+local.y*10.-clock*.36);
  float mist=.34*exp(-pow(abs(local.y+1.25+wisps*.33)*2.,2.));
  result=mix(result,vec3(.82,.74,.71),mist);
  float fade=smoothstep(-5.6,-1.3,local.y+.24*sin(local.x*2.8));
@@ -45,7 +47,20 @@ void main(){
 }`;
 
 export async function makeSovereigns(scene: Scene) {
-  const { meshes } = await ImportMeshAsync("/sovereigns.glb", scene);
+  // Defer GPU resource creation until both parts of the horizon are ready.
+  const [bytes, geometry] = await Promise.all([
+    fetch("/sovereigns.glb").then(async (response) => {
+      if (!response.ok) throw new Error("Horizon unavailable");
+      return new Uint8Array(await response.arrayBuffer());
+    }),
+    prepareHosts().catch((error) => {
+      console.warn("Reserves unavailable", error);
+    }),
+  ]);
+  const { meshes } = await ImportMeshAsync(bytes, scene, {
+    pluginExtension: ".glb",
+  });
+  const hosts = geometry && makeHosts(scene, geometry);
   const gods = ["Veil", "Dawn"].map((name, i) => {
     const sign = i ? -1 : 1;
     const mask = meshes.find((m) => m.name === name + "Mask")!;
@@ -57,7 +72,7 @@ export async function makeSovereigns(scene: Scene) {
       {
         needAlphaBlending: true,
         attributes: ["position", "normal", "color"],
-        uniforms: ["world", "worldViewProjection", "side"],
+        uniforms: ["world", "worldViewProjection", "side", "clock"],
       },
     );
     cloth.setFloat("side", sign);
@@ -71,14 +86,16 @@ export async function makeSovereigns(scene: Scene) {
       part.position.set(5.45 * sign, 1.42, -22 * sign);
       part.isPickable = false;
     }
-    return { mask, court };
+    return { mask, court, cloth };
   });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reaction = -Infinity;
   let weight = 0;
   let activeIndex = -1;
+  let lastFrame = -Infinity;
   return {
     view(low: boolean, reverse: boolean) {
+      hosts?.view(low, reverse);
       const next = low ? Number(reverse) : -1;
       if (next !== activeIndex) {
         reaction = -Infinity;
@@ -98,7 +115,14 @@ export async function makeSovereigns(scene: Scene) {
       reaction = performance.now();
     },
     tick(now: number) {
-      if (activeIndex < 0 || reaction === -Infinity) return false;
+      if (activeIndex < 0 || document.hidden) return false;
+      const ambient = !reduced.matches && now - lastFrame >= 1000 / 25;
+      if (ambient) {
+        lastFrame = now;
+        hosts?.tick(now / 1000);
+        gods[activeIndex].cloth.setFloat("clock", now / 1000);
+      }
+      if (reaction === -Infinity) return ambient;
       const phase = Math.min(1, (now - reaction) / 2100);
       const tilt = reduced.matches
         ? 0
