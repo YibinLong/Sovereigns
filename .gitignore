@@ -1,0 +1,13 @@
+# Local document previews
+/VISION.html
+/VISION_files/
+
+# Local development
+node_modules/
+dist/
+.wrangler/
+.env*
+!.env.example
+.dev.vars*
+.venv/
+__pycache__/
