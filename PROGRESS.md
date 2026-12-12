@@ -1,7 +1,8 @@
 # Development handoff
 
-## Match foundation
+## Local 3D prototype
 
-- Branch feat/match-core introduces the shared rule model, move events, replay and Windows setup. Blender 4.5.17 LTS executed embedded Python in background mode. Node 24.24.0 ran the type checker, lint and ten Vitest cases.
-- Next, prove the Blender to Babylon asset path, construct a true 8 × 8 field and compare the throne and tactical cameras with the [painting](art/concepts/valley-of-kings.png).
-- No playable client or deployment yet. Remaining work includes draw claims, resignation, local session storage, art, sound, interaction, online rooms and end-to-end verification. Follow the milestones in [ARCHITECTURE.md](ARCHITECTURE.md).
+- Project-local Node 24.24.0 and Blender 4.5.17 LTS. See README for setup, export and play commands. The Blender script creates the 8 × 8 terrace and twelve static champion models. Babylon loads the GLB, instances the armies and maps clicks to the shared Match. Distant scenery is a painted backdrop.
+- Verified type checking, lint, 11 unit tests, a production build and Chrome play through Fool’s Mate, restart and flipped opening. Inspected both camera angles at 1152 × 720. Vite reports a large Babylon entry chunk. Hardware frame timings remain unmeasured.
+- Next visual work: monumental Sovereigns, stronger character silhouettes (especially horses and royalty), animated formations and a repeatable skippable capture. The current flat materials and static poses are early studies. The renderer currently redraws on interaction and loading only.
+- Still needed: local recovery, claim and resignation actions, accessible input, presentation settings, sound, online rooms, deployment, performance work and full verification. Follow ARCHITECTURE.md and VISION.md.

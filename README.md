@@ -21,3 +21,15 @@ Set the two environment variables again in new shells. Run checks before opening
 The pure TypeScript Match accepts move intents with a unique ID and expected half-move index. Persist the versioned record, then restore by replay to reconstruct position counts and events. A duplicate command returns the original result. Only animate an event if its ply advances the view.
 
 Three repetitions and 100 reversible half-moves make the current position claimable. Five repetitions or 150 reversible half-moves end play automatically. Mate takes precedence. Insufficient material follows chess.js detection. Draw actions and network validation are pending.
+
+## Play and verify
+
+Run `npm run dev` and open the printed address. Click a piece, then a highlighted destination. General is the high angle, Throne is the low angle, and the circular arrow flips the board. Both players share the same screen.
+
+Run `npm run build` followed by `npm run e2e` for a production smoke test using installed Chrome on Windows. The Playwright server uses port 4197.
+
+The original distant valley matte in public/valley.png was generated with OpenAI image generation for Sovereigns. Rebuild the 3D terrace and prototype champions with the following command after setting BLENDER_EXE. The GLB is tracked so players and web builds do not need Blender.
+
+~~~powershell
+& $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/build_scene.py
+~~~

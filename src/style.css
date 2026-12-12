@@ -1,0 +1,149 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #141b25 url(/valley.png) center/cover;
+  color: #fff3d7;
+  font-family: Georgia, serif;
+}
+canvas {
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(#080d19b8, transparent 17%, transparent 79%, #080d19da),
+    radial-gradient(ellipse, transparent 53%, #10111c66);
+  pointer-events: none;
+}
+header,
+footer {
+  position: fixed;
+  left: 3vw;
+  right: 3vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+  text-shadow: 0 2px 6px #12131d;
+}
+header {
+  top: 3vh;
+}
+footer {
+  bottom: 4vh;
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(14px, 1.6vw, 28px);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0.21em;
+  margin: 0;
+}
+svg,
+small {
+  color: #ffd995;
+}
+output {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #101728dd 18% 82%,
+    transparent
+  );
+  padding: 10px 58px;
+  white-space: nowrap;
+}
+output:before,
+output:after {
+  content: "◆";
+  font-size: 10px;
+  margin: 0 14px;
+  vertical-align: middle;
+  color: #e7c288;
+}
+button,
+small {
+  font: 600 11px/1.4 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+small {
+  display: block;
+  margin-bottom: 7px;
+}
+em {
+  font-size: clamp(19px, 2vw, 30px);
+}
+button {
+  pointer-events: auto;
+  background: #101725d9;
+  color: inherit;
+  border: 1px solid #e1c68d96;
+  cursor: pointer;
+  padding: 13px 19px;
+}
+button:hover,
+button:focus-visible {
+  background: #414451;
+}
+button[aria-pressed="true"] {
+  background: #efd5a3;
+  color: #171922;
+}
+nav {
+  display: flex;
+  align-items: stretch;
+}
+#flip {
+  font-size: 22px;
+  padding: 3px 13px;
+}
+dialog {
+  background: #131927;
+  color: inherit;
+  border: 1px solid #d7b777;
+  padding: 28px;
+  text-align: center;
+}
+dialog::backdrop {
+  background: #0609118c;
+}
+h2 {
+  margin: 0 0 22px;
+  font-weight: normal;
+}
+@media (max-width: 900px) {
+  h1 {
+    font-size: 0;
+  }
+  button {
+    padding: 10px;
+    font-size: 10px;
+  }
+  output {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  footer div {
+    display: none;
+  }
+  footer {
+    justify-content: center;
+  }
+}

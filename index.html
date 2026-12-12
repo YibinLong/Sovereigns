@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sovereigns · The Valley of Kings</title>
+  </head>
+  <body>
+    <canvas aria-label="Valley of Kings chessboard"></canvas>
+    <header>
+      <h1>
+        <svg
+          width="37"
+          height="40"
+          viewBox="0 0 40 44"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path
+            d="M2 13l9 12 9-19 9 19 9-12-6 20H8zM9 37h22M15 32l5-10 5 10M20 0v3M5 6l4 5M35 6l-4 5"
+          /></svg
+        >Sovereigns
+      </h1>
+      <output aria-live="polite">Assembling armies…</output>
+      <button id="new">New match</button>
+    </header>
+    <footer>
+      <div><small>Local match</small><em>The Valley of Kings</em></div>
+      <nav aria-label="Perspective">
+        <button aria-pressed="true" id="general">General</button
+        ><button aria-pressed="false" id="throne">Throne</button
+        ><button id="flip" aria-label="Flip board" title="Flip board">↻</button>
+      </nav>
+    </footer>
+    <dialog id="promotion">
+      <h2>Promote pawn</h2>
+      <form method="dialog">
+        <button value="q">Queen</button><button value="r">Rook</button
+        ><button value="b">Bishop</button><button value="n">Knight</button>
+      </form>
+    </dialog>
+    <dialog id="reset">
+      <h2>Start a new match?</h2>
+      <form method="dialog">
+        <button value="cancel">Cancel</button
+        ><button value="new">New match</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>
