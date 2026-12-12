@@ -1,3 +1,4 @@
+import type { RemoteSession } from "./session/remote";
 import { Chess, type Color } from "chess.js";
 import {
   Match,
@@ -48,6 +49,7 @@ export function installLog(
   play: (m: MoveIntent) => void,
   declare: (action: Declaration) => void,
   skip: () => void,
+  remote?: RemoteSession,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>("#ledger")!;
   const decision = document.querySelector<HTMLDialogElement>("#decision")!;
@@ -114,6 +116,22 @@ export function installLog(
     document.querySelector("#claim-help")!.textContent = game.canClaimDraw
       ? "This position qualifies for a draw."
       : "To claim repetition or the 50-move rule, enter your intended move above.";
+    if (remote) {
+      const canMove = remote.canSend && remote.seat === game.turn;
+      document.querySelector<HTMLElement>("#entry")!.hidden = !canMove;
+      if (!canMove)
+        document.querySelector<HTMLElement>("#claim-tools")!.hidden = true;
+      const offer = remote.state?.offer;
+      button("agree").textContent =
+        offer === remote.seat
+          ? "Offered"
+          : offer
+            ? "Accept draw"
+            : "Offer draw";
+      button("agree").disabled = !remote.canSend || offer === remote.seat;
+      button("resign").disabled = !remote.canSend;
+      button("decline").hidden = !offer || offer === remote.seat;
+    }
     dialog.showModal();
     moves.scrollTop = moves.scrollHeight;
     if (!result) input.focus();
@@ -129,12 +147,27 @@ export function installLog(
     }
   };
   button("resign").onclick = () =>
-    confirm(side(current().turn) + " resigns?", {
+    confirm(side(remote?.seat ?? current().turn) + " resigns?", {
       kind: "resign",
-      by: current().turn,
+      by: remote?.seat ?? current().turn,
     });
   button("agree").onclick = () =>
-    confirm("Both players agree to a draw?", { kind: "agreement" });
+    confirm(
+      remote
+        ? remote.state?.offer
+          ? "Accept the draw?"
+          : "Offer a draw?"
+        : "Both players agree to a draw?",
+      { kind: "agreement" },
+    );
+  button("decline").onclick = () => {
+    try {
+      remote?.send({ kind: "decline" });
+      dialog.close();
+    } catch (e) {
+      failed(e);
+    }
+  };
   claim.onclick = () => {
     try {
       const game = current();

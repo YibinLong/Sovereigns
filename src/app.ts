@@ -1,3 +1,4 @@
+import { RemoteSession, createRoom, roomId } from "./session/remote";
 import { pace } from "./direction/timing";
 import "./style.css";
 import { installLog, label } from "./journal";
@@ -8,7 +9,8 @@ import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {
   const session = new LocalSession();
-  let match = session.game;
+  const remote = roomId ? new RemoteSession(roomId, onRoom) : undefined;
+  let match = remote?.game ?? session.game;
   let selected: Square | undefined;
   let ready = false;
   const court = await createCourt(document.querySelector("canvas")!, (s) => {
@@ -46,12 +48,19 @@ async function boot() {
   function render(animate = false) {
     status.value = label(match.result, match);
     const notice = document.querySelector<HTMLElement>("#notice")!;
-    notice.hidden = !session.notice;
-    notice.textContent = session.notice;
+    const message = remote?.notice ?? session.notice;
+    notice.hidden = !message;
+    notice.textContent = message;
     court.sync(match, animate ? pace(tempo.value) : "Instant");
     selected = undefined;
   }
   function submit(intent: MoveIntent) {
+    if (remote) {
+      remote.send({ kind: "move", move: intent });
+      selected = undefined;
+      court.mark(undefined, []);
+      return;
+    }
     match.play(intent);
     session.persist();
     render(true);
@@ -60,14 +69,26 @@ async function boot() {
     () => match,
     submit,
     (action) => {
+      if (remote) {
+        if (action.kind === "agreement")
+          remote.send({ kind: remote.state?.offer ? "accept" : "offer" });
+        else if (action.kind === "resign") remote.send({ kind: "resign" });
+        else remote.send(action);
+        return;
+      }
       match.declare(action);
       session.persist();
       render();
     },
     court.skip,
+    remote,
   );
   function select(square: Square) {
-    if (match.result) return;
+    if (
+      match.result ||
+      (remote && (!remote.canSend || remote.seat !== match.turn))
+    )
+      return;
     const move = selected && match.legal(selected).find((m) => m.to === square);
     if (selected && move) {
       const from = selected;
@@ -84,7 +105,10 @@ async function boot() {
         const dialog = document.querySelector<HTMLDialogElement>("#promotion")!;
         dialog.returnValue = "";
         dialog.onclose = () => {
-          if (dialog.returnValue)
+          if (
+            dialog.returnValue &&
+            (!remote || (remote.canSend && remote.seat === match.turn))
+          )
             play(dialog.returnValue as MoveIntent["promotion"]);
         };
         dialog.showModal();
@@ -102,6 +126,10 @@ async function boot() {
   }
   const reset = document.querySelector<HTMLDialogElement>("#reset")!;
   document.querySelector<HTMLButtonElement>("#new")!.onclick = () => {
+    if (remote) {
+      location.assign("/");
+      return;
+    }
     reset.returnValue = "";
     reset.showModal();
   };
@@ -128,7 +156,88 @@ async function boot() {
       court.view(throne, flip);
     };
   }
-  render();
+  const challenge = document.querySelector<HTMLButtonElement>("#challenge")!;
+  const invitation = document.querySelector<HTMLDialogElement>("#invitation")!;
+  const link = document.querySelector<HTMLInputElement>("#link")!;
+  const copy = document.querySelector<HTMLButtonElement>("#copy")!;
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      copy.textContent = "Copied";
+    } catch {
+      link.select();
+      copy.textContent = "Select and copy";
+    }
+  };
+  challenge.onclick = async () => {
+    if (remote) {
+      if (remote.invitation) invitation.showModal();
+      return;
+    }
+    challenge.disabled = true;
+    try {
+      await createRoom();
+    } catch {
+      challenge.disabled = false;
+      const notice = document.querySelector<HTMLElement>("#notice")!;
+      notice.hidden = false;
+      notice.textContent = "Online rooms need the hosted site or local Worker.";
+    }
+  };
+  let first = true;
+  function onRoom(changed: boolean, animate: boolean) {
+    if (!remote) return;
+    const state = remote.state;
+    const seat = document.querySelector<HTMLElement>("#seat")!;
+    if (changed) {
+      for (const d of document.querySelectorAll<HTMLDialogElement>(
+        "dialog[open]",
+      )) {
+        d.returnValue = "";
+        d.close();
+      }
+      match = remote.game;
+      if (first) {
+        first = false;
+        flip = state?.seat === "b";
+        court.view(throne, flip);
+      }
+      render(animate);
+    }
+    const incoming = state?.offer && state.offer !== remote.seat;
+    const message =
+      remote.notice ||
+      (incoming ? "Draw offered. Open Match log to respond." : "");
+    const notice = document.querySelector<HTMLElement>("#notice")!;
+    notice.textContent = message;
+    notice.hidden = !message;
+    seat.textContent = state
+      ? "You command " +
+        (state.seat === "w" ? "Dawn" : "Veil") +
+        " · " +
+        (!remote.online
+          ? "Offline"
+          : !state.joined
+            ? "Waiting"
+            : state.connected
+              ? "Connected"
+              : "Opponent away")
+      : "Online match";
+    challenge.hidden = !remote.invitation;
+    if (!remote.invitation) invitation.close();
+    else if (link.value !== remote.invitation) {
+      link.value = remote.invitation;
+      invitation.showModal();
+    }
+    if (!state) status.value = "Online match";
+    else if (!state.joined) status.value = "Waiting for Veil";
+    else status.value = label(match.result, match);
+  }
+  if (remote) {
+    document.querySelector("#new")!.textContent = "Local match";
+    onRoom(false, false);
+    void remote.start();
+  } else render();
 }
 boot().catch((error) => {
   console.error(error);

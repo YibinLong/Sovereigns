@@ -25,12 +25,15 @@
       </h1>
       <output aria-live="polite">Assembling armies…</output>
       <div class="match-actions">
-        <button id="journal">Match log</button
+        <button id="challenge">Invite friend</button
+        ><button id="journal">Match log</button
         ><button id="new">New match</button>
       </div>
     </header>
     <footer>
-      <div><small>Local match</small><em>The Valley of Kings</em></div>
+      <div>
+        <small id="seat">Local match</small><em>The Valley of Kings</em>
+      </div>
       <div class="playback">
         <button id="skip" hidden>Skip</button>
         <label
@@ -49,6 +52,17 @@
       </nav>
     </footer>
     <p id="notice" role="alert" hidden></p>
+    <dialog id="invitation" aria-labelledby="invitation-title">
+      <h2 id="invitation-title">Invite a friend</h2>
+      <p>
+        You command Dawn. Send this one-time link to the player who will command
+        Veil.
+      </p>
+      <input id="link" aria-label="Invitation link" readonly />
+      <form method="dialog">
+        <button type="button" id="copy">Copy link</button><button>Close</button>
+      </form>
+    </dialog>
     <dialog id="ledger" aria-labelledby="log-title">
       <form method="dialog" class="ledger-top">
         <h2 id="log-title">Match log</h2>
@@ -78,7 +92,8 @@
           <p id="claim-help"></p>
         </div>
         <div class="end-actions">
-          <button id="agree">Agree draw</button
+          <button id="decline" hidden>Decline</button
+          ><button id="agree">Agree draw</button
           ><button id="resign">Resign</button>
         </div>
       </section>

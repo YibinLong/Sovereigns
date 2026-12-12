@@ -316,3 +316,47 @@ select {
     text-align: center;
   }
 }
+#invitation {
+  width: min(450px, 93vw);
+}
+#invitation p {
+  color: #ecdcbc;
+  line-height: 1.5;
+}
+#link {
+  width: 100%;
+  padding: 10px;
+  margin: 4px 0 20px;
+  border: 1px solid #7b694b;
+  color: inherit;
+  background: #101420;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (max-width: 1190px) {
+  header .match-actions button {
+    font-size: 10px;
+    padding: 11px 8px;
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 975px) {
+  header .match-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  header .match-actions button {
+    padding: 6px 8px;
+  }
+  header #challenge {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  header .match-actions button {
+    font-size: 8px;
+    padding: 5px 3px;
+  }
+}
