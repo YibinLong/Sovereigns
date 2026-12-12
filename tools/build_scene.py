@@ -22,8 +22,8 @@ gold = surface("Orichalcum", (.78,.385,.08), .38)
 stone = surface("Masonry", (.32,.24,.19))
 iron = surface("Iron", (.025,.034,.055), .16)
 ivory = surface("Ivory", (.94,.84,.65), .12)
-blue = surface("Ultramarine", (.012,.075,.24))
-red = surface("Oxblood", (.36,.012,.02))
+blue = surface("Ultramarine", (.013,.047,.129))
+red = surface("Oxblood", (.19,.009,.021))
 silver = surface("Silver", (.51,.58,.66), .25)
 mesh = bmesh.new()
 frame = Matrix.Identity(4)
@@ -91,92 +91,226 @@ for edge in range(4):
 finish('Terrace')
 frame=Matrix.Identity(4)
 
+# Profiles in local space, from bottom to top. Each ring is (z, x radius,
+# y radius, y offset). Keep the caps flat and interpolate along the surface.
+def loft(mat, rings, x=0, count=12, folds=0):
+    prev = None
+    def face(vertices, smooth):
+        f = mesh.faces.new(vertices)
+        f.material_index = mat
+        f.smooth = smooth
+    for z, w, d, y in rings:
+        ring = []
+        for i in range(count):
+            a = 2*pi*i/count
+            r = 1 + folds*cos(8*a)
+            ring.append(mesh.verts.new((x+w*r*cos(a), y+d*r*sin(a), z)))
+        if prev:
+            for j in range(count):
+                face((prev[j-1],prev[j],ring[j],ring[j-1]), True)
+        else:
+            face(ring[::-1],False)
+        prev = ring
+    face(prev,False)
+
+
+def rod(mat, a, b, radius, end=None, sides=7):
+    from mathutils import Vector
+    delta = Vector(b)-Vector(a)
+    trans = Matrix.Translation((Vector(a)+Vector(b))*.5) @ delta.to_track_quat('Z','Y').to_matrix().to_4x4()
+    verts = bmesh.ops.create_cone(mesh,cap_ends=True,cap_tris=False,segments=sides,
+        radius1=radius,radius2=radius if end is None else end,depth=delta.length,matrix=trans)['verts']
+    for v in verts:
+        for f in v.link_faces:
+            f.material_index=mat
+
+
+def horse(root):
+    # Asymmetric legs, fetlocks and hooves. One knee raised in collected trot.
+    for s in (-1,1):
+        for t in (-1,1):
+            lift = .105 if (s,t)==(1,1) else 0
+            y = .196*t
+            knee = (s*.087, y+.037*t+lift, .248+lift)
+            ankle = (s*.095, y+.039*s, .123+lift)
+            rod(armor,(s*.069,y,.455),knee,.073,.036)
+            rod(trim,knee,ankle,.034,.022)
+            rod(iron,(ankle[0],ankle[1]+.014,ankle[2]-.043),ankle,.047,.032)
+            joint = ('Fore' if t==1 else 'Hind') + ('L' if s==-1 else 'R')
+            finish(side+role+joint,root,(s*.069,y,.455))
+    loft(armor,[(.308,.065,.23,0),(.38,.135,.31,0),(.505,.14,.313,0),(.579,.085,.218,0)])
+    loft(cloth,[(.275,.146,.237,-.055),(.421,.153,.26,-.05),(.568,.118,.225,-.05)],count=24,folds=.048)
+    solid(trim,(0,-.055,.29),(.307,.501,.023),20)
+    loft(armor,[(.38,.115,.129,.202),(.55,.129,.143,.193),(.69,.097,.127,.19),
+                (.794,.084,.098,.222),(.831,.064,.076,.248)])
+    loft(armor,[(.629,.049,.047,.392),(.683,.065,.084,.353),(.755,.088,.104,.30),
+                (.822,.08,.079,.263),(.851,.062,.062,.24)])
+    rod(trim,(0,.33,.663),(0,.378,.71),.07,.069,10)
+    for s in (-1,1):
+        rod(armor,(s*.053,.235,.825),(s*.067,.19,.934),.033,.003)
+        rod(iron,(s*.081,.318,.761),(s*.091,.319,.763),.018)
+        rod(trim,(s*.074,.318,.784),(s*.085,.223,.751),.012)
+        rod(trim,(s*.077,.329,.703),(s*.132,-.038,.638),.009)
+        rod(trim,(s*.105,.163,.575),(s*.117,.249,.458),.017)
+    for i in range(6):
+        z=.56+i*.048
+        rod(cloth,(0,.129,z),(0,.006+i*.013,z+.035),.055,.006)
+    loft(iron,[(.131,.019,.041,-.367),(.236,.052,.048,-.389),(.38,.043,.05,-.334),(.51,.048,.03,-.275)])
+    rod(trim,(0,-.294,.46),(0,-.321,.404),.052,.047)
+    for s in (-1,1):
+        rod(armor,(s*.048,-.063,.588),(s*.165,.008,.47),.067,.054)
+        rod(iron,(s*.165,.008,.472),(s*.173,-.037,.334),.045,.036)
+        solid(trim,(s*.173,-.007,.331),(.081,.126,.047),8)
+
+
+def mantle(width, hem, depth):
+    # Pleats flare away from the back. A contrasting border follows the hem.
+    y = -.096-depth
+    loft(cloth,[(hem,width,.082,y),(hem+.07,width*.97,.084,y+.012),
+                (.46+dz,.164,.071,-.091),(.542+dz,.152,.054,-.079)],count=32,folds=.117)
+    loft(trim,[(hem+.013,width*1.01,.086,y),(hem+.032,width,.086,y+.004)],count=32,folds=.117)
+    for s in (-1,1):
+        tip = (0,-.189-depth*.5,(.46+dz+hem)*.5)
+        middle = (s*.064,-.17-depth*.22,.46+dz-(.46+dz-hem)*.24)
+        rod(trim,(0,-.174,.456+dz),middle,.013)
+        rod(trim,middle,tip,.013)
+
+
+def shoulder(s, heavy=False):
+    z=.51+dz
+    x=.165*s
+    if heavy:
+        solid(armor,(x*1.28,0,z),(.259,.316,.214),bevel=.025)
+        solid(trim,(x*1.28,0,z-.073),(.271,.32,.037))
+        for i in (-1,1):
+            for j in (-1,1):
+                solid(armor,(x*1.28+.081*i,.11*j,z+.137),(.085,.088,.093),bevel=.009)
+    else:
+        loft(armor,[(z-.055,.089,.113,0),(z+.006,.094,.116,0),
+                    (z+.058,.068,.079,0),(z+.074,.023,.04,0)],x)
+        solid(trim,(x,0,z-.048),(.192,.238,.026),12)
+    rod(armor,(x,0,z-.04),(s*.203,.028,z-.142),.062,.046)
+    rod(trim,(s*.203,.028,z-.142),(s*.218,.114,z-.103),.048,.043)
+
+
+def regalia():
+    z=.71+dz
+    if role=='b':
+        # Split peaked mitre with a gold spine.
+        for s in (-1,1):
+            rod(armor,(s*.045,0,z),(s*.016,0,z+.265),.083,.007,8)
+        rod(trim,(0,0,z),(0,0,z+.202),.053,.009)
+        for s in (-1,1):
+            rod(trim,(0,.075*s,z),(0,.016*s,z+.217),.019,.008)
+    elif role=='k':
+        loft(cloth,[(z,.113,.113,0),(z+.077,.126,.126,0),(z+.151,.043,.043,0)])
+        for i in range(8):
+            a=i*pi/4
+            rod(trim,(.124*cos(a),.124*sin(a),z+.073),(.023*cos(a),.023*sin(a),z+.154),.022,.015)
+        solid(trim,(0,0,z+.064),(.279,.279,.048),16)
+        solid(trim,(0,0,z+.221),(.046,.046,.193))
+        solid(trim,(0,0,z+.247),(.17,.046,.046))
+    elif role=='q':
+        for i in range(10):
+            a=i*pi/5
+            r=.196 if i%2==0 else .167
+            rod(trim,(.084*cos(a),.084*sin(a),z-.012),
+                (r*cos(a),r*sin(a),z+.233-.089*(i%2)),.044,.005)
+        rod(cloth,(0,0,z),(0,0,z+.147),.078,.019)
+    elif role in 'pn':
+        # A swept crest, low on infantry and tall on cavalry.
+        length=.16 if role=='n' else .077
+        for i in range(6):
+            a=.45-i*.34
+            rod(cloth,(0,.047*sin(a),z-.013),(0,length*sin(a)*1.26,z+length*cos(a)),.019,.027)
+
+
+def standard():
+    # The king's standard hangs to the outside of the articulated arm.
+    part(trim,.226,.113,.564,.029,.029,1.035)
+    part(trim,.226,.113,1.105,.078,.078,.134,6,0)
+    part(trim,.331,.113,1.015,.266,.025,.024,0)
+    part(cloth,.34,.113,.847,.191,.029,.319,0)
+    part(trim,.34,.113,.712,.194,.034,.022,0)
+    for s in (-1,1):
+        part(trim,.34,.113,.851+s*.042,.086,.042,.096,4,.02 if s==1 else 1)
+
+
 # Champions face +Y. Build each at the origin for instancing in either formation.
 for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
     for role in 'prnbqk':
         root=bpy.data.objects.new(side+role,None)
         bpy.context.collection.objects.link(root)
         solid(iron,(0,0,.019),(.64,.64,.038),24)
-        solid(trim,(0,0,.048),(.62,.62,.03),24,.94)
-        solid(cloth,(0,0,.068),(.57,.57,.025),24)
+        solid(trim,(0,0,.042),(.636,.636,.022),24,.95)
+        solid(cloth,(0,0,.065),(.598,.598,.034),24,.947)
+        solid(iron,(0,0,.08),(.491,.491,.009),24)
+        solid(trim,(0,0,.086),(.428,.428,.008),24)
+        solid(cloth,(0,0,.091),(.406,.406,.008),24)
         finish(side+role+'Base',root)
-        if role=='r':
-            solid(armor,(0,0,.4),(.52,.52,.64),8,.83)
-            for z in [.15,.64,.75]:
-                solid(trim,(0,0,z),(.56,.56,.045),8)
-            for a in range(8):
-                solid(armor,(.234*cos(a*pi/4),.234*sin(a*pi/4),.81),(.108,.108,.16))
-            for s in [-1,1]:
-                solid(cloth,(0,s*.231,.48),(.14,.022,.25))
-                solid(trim,(0,s*.249,.48),(.04,.02,.12),4)
+        dz = dict(p=-.075,n=.335,b=.135,k=.213,q=.181,r=.174)[role]
+
+        def part(m,x,y,z,w,d,h,sides=8,top=1,tilt=0):
+            solid(m,(x,y,z+dz),(w,d,h),sides,top,tilt)
+
+        if role=='n':
+            horse(root)
+            mantle(.132,.501,.082)
         else:
-            dz = dict(p=0,n=.25,b=.16,k=.21,q=.18)[role]
-            if role=='n':
-                for s in [-1,1]:
-                    for t in [-1,1]:
-                        solid(armor,(s*.085,t*.19,.23),(.075,.08,.3),8,1.3,tilt=.09*s)
-                solid(armor,(0,0,.41),(.27,.64,.25),8,.9)
-                solid(armor,(0,.22,.59),(.21,.25,.36),8,.67)
-                solid(armor,(0,.34,.757),(.16,.29,.153),8,.8)
-                solid(trim,(0,.418,.751),(.171,.042,.163))
-                for s in [-1,1]:
-                    solid(armor,(s*.052,.25,.86),(.055,.06,.119),6,0)
-            else:
-                for s in [-1,1]:
-                    solid(armor,(s*.083,0,.18),(.09,.12,.21),8,.9)
-                solid(cloth,(0,-.045,.29+dz/2),(.36,.29,.29+dz),12,.62)
-                solid(trim,(0,-.045,.16),(.362,.294,.028),12)
-            def part(m,x,y,z,w,d,h,sides=8,top=1,tilt=0):
-                solid(m,(x,y,z+dz),(w,d,h),sides,top,tilt)
-            part(armor,0,0,.423,.205,.18,.238,10,1.55)
-            part(trim,0,0,.35,.25,.212,.05)
-            part(cloth,0,-.103,.348,.43,.13,.5,10,.78)
-            for s in [-1,1]:
-                if s==1: continue
-                part(armor,s*.151,0,.51,.167,.23,.117,8,.61)
-                part(trim,s*.151,0,.462,.174,.233,.03)
-                part(armor,s*.17,.033,.404,.095,.126,.134)
-            part(armor,0,0,.629,.205,.202,.19,12,.98)
-            part(iron,0,.075,.65,.18,.07,.05)
-            part(trim,0,.099,.631,.02,.027,.117)
-            part(trim,0,0,.718,.214,.21,.031,12)
-            if role in 'kq':
-                for a in range(8):
-                    part(trim,.093*cos(a*pi/4),.093*sin(a*pi/4),.796,.08,.08,.18,5,.05)
-                if role=='k':
-                    part(trim,0,0,.918,.053,.055,.3,0)
-                    part(trim,0,0,.96,.184,.055,.05,0)
-                else:
-                    part(cloth,0,0,.821,.128,.128,.184,8,0)
-            elif role=='b':
-                part(armor,0,0,.824,.22,.16,.236,4,.06)
-                part(trim,0,.044,.803,.03,.05,.21)
-            else:
-                part(cloth,0,-.045,.766,.065,.23,.091,8,.5)
-            if role=='p':
-                part(trim,-.112,.158,.38,.336,.06,.357,8)
-                part(cloth,-.112,.183,.38,.292,.061,.311,8)
-                part(trim,-.112,.22,.38,.086,.018,.112,6)
-            # Gold seams and a heraldic lozenge on the mantle.
-            for s in [-1,1]:
-                part(trim,s*.123,-.153,.326,.016,.015,.401,6,1,-s*.11)
-            part(trim,0,-.172,.395,.081,.011,.129,4,.03)
-            part(trim,0,-.172,.267,.003,.011,.13,4,26)
+            for s in (-1,1):
+                x=s*(.124 if role=='r' else .082)
+                rod(armor,(x,.006,.105),(x*.8,0,.326+dz),.056,.082)
+                solid(armor,(x,.041,.114),(.125,.184,.067),8,.88)
+            w=dict(p=.132,r=.231,b=.165,q=.215,k=.183)[role]
+            loft(cloth,[(.153,w,w*.86,0),(.205,w*.985,w*.84,0),(.36+dz,.104,.09,0)],count=24,folds=.1)
+            solid(trim,(0,0,.175),(w*2.1,w*1.77,.024),16)
+            mantle(dict(p=.146,r=.217,b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
+
+        width=.207 if role=='r' else .118
+        loft(armor,[(.308+dz,width,.095,0),(.38+dz,width*.91,.098,0),
+                    (.499+dz,width*1.31,.132,.012),(.562+dz,width*.88,.078,.003)])
+        part(trim,0,0,.349,width*2.1,.218,.041,12)
+        part(trim,0,.137,.483,.066,.024,.121,4,.1)
+        shoulder(-1,role=='r')
+        loft(armor,[(.538+dz,.068,.084,.016),(.627+dz,.099,.115,.012),
+                    (.695+dz,.094,.098,0),(.736+dz,.049,.058,0)])
+        part(iron,0,.085,.646,.172,.099,.041,10)
+        part(trim,0,.126,.628,.023,.028,.107)
+        part(trim,0,0,.696,.209,.225,.029,12)
+        regalia()
+        if role=='r':
+            shoulder(1,True)
+            part(trim,0,.182,.31,.398,.084,.489,8,.92)
+            part(armor,0,.205,.31,.356,.083,.45,8,.92)
+            part(cloth,0,.243,.31,.146,.036,.379,6)
+        elif role=='p':
+            loft(trim,[(.193,.059,.019,.176),(.363,.165,.039,.176),(.543,.158,.038,.176)],-.117)
+            loft(cloth,[(.222,.043,.015,.191),(.362,.145,.037,.191),(.519,.138,.036,.191)],-.117)
+            part(trim,-.117,.227,.389,.104,.038,.167,6,.18)
         finish(side+role+'Body',root)
-        if role!='r':
-            part(armor,.165,0,.51,.167,.23,.117,8,.61)
-            part(trim,.165,0,.462,.174,.233,.03)
-            part(armor,.189,.031,.402,.108,.134,.131)
-            part(armor,.218,.09,.408,.084,.119,.087)
-            part(trim,.223,.113,.386,.098,.097,.051)
-            if role=='p':
-                part(trim,.223,.113,.479,.17,.049,.039,0)
-                part(silver,.223,.113,.625,.068,.038,.27,4,.43)
-                part(silver,.223,.113,.802,.03,.016,.089,4,0)
-            else:
-                part(trim,.223,.113,.507,.035,.035,.826)
-                part(trim,.223,.113,.97,.089,.089,.165,5,0)
-            finish(side+role+'Arm',root,(.165,0,.51+dz))
+        if role=='r':
+            continue
+        shoulder(1)
+        if role=='p':
+            part(trim,.223,.113,.479,.17,.049,.039,0)
+            part(silver,.223,.113,.625,.068,.038,.27,4,.43)
+            part(silver,.223,.113,.802,.03,.016,.089,4,0)
+        elif role=='k':
+            standard()
+        elif role=='n':
+            part(trim,.223,.113,.538,.042,.042,.912,8,.44)
+            part(silver,.223,.113,1.061,.059,.059,.172,5,0)
+        elif role=='b':
+            part(trim,.237,.113,.467,.037,.037,.826)
+            for i in range(12):
+                a,b=i*pi/6,(i+1)*pi/6
+                rod(trim,(.237+.074*cos(a),.113,.921+dz+.092*sin(a)),
+                    (.237+.074*cos(b),.113,.921+dz+.092*sin(b)),.016)
+            part(armor,.237,.113,.921,.07,.067,.089,6)
+        else:
+            part(trim,.218,.127,.473,.085,.085,.031)
+            part(armor,.218,.127,.549,.115,.115,.128,10,.27)
+        finish(side+role+'Arm',root,(.165,0,.51+dz))
 mesh.free()
 target=Path(__file__).resolve().parents[1]/'public'/'court.glb'
 bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True)

@@ -10,6 +10,7 @@ import type { effects } from "./effects";
 export type Actor = {
   root: TransformNode;
   arm?: TransformNode;
+  legs?: TransformNode[];
   body: TransformNode;
   base: TransformNode;
   role: string;
@@ -21,6 +22,7 @@ export function rest(unit: Actor) {
   unit.body.rotation.setAll(0);
   unit.body.position.setAll(0);
   unit.base.setEnabled(true);
+  unit.legs?.forEach((leg) => leg.rotation.setAll(0));
   if (unit.arm) {
     unit.arm.rotation.setAll(0);
     unit.arm.position.z = 0;
@@ -81,26 +83,35 @@ export function direct(
       );
       const turning = ease(t / 0.19) * (1 - ease((t - 0.78) / 0.22));
       const stride = Math.sin(Math.PI * advance);
-      const leap = combat
-        ? Math.sin(Math.PI * clamp(t / (mode === "Blitz" ? 0.37 : 0.46)))
-        : stride;
+      const phase = combat ? clamp(t / (mode === "Blitz" ? 0.35 : 0.45)) : t;
+      const leap = 4 * phase * (1 - phase);
       unit.root.position.copyFrom(Vector3.Lerp(from, to, advance));
       unit.root.rotation.y = unit.yaw + shortest(yaw - unit.yaw) * turning;
       unit.body.position.y =
         (knight ? leap : stride) *
         (knight
-          ? 0.85
+          ? 0.96
           : magic
             ? 0.13
             : 0.046 * Math.abs(Math.sin(advance * distance * 8)));
-      unit.body.rotation.x =
-        (knight ? 0.14 : 0.03) * stride + 0.17 * windUp - 0.28 * strike;
+      unit.body.rotation.x = knight
+        ? 0.32 * Math.sin(2 * Math.PI * phase) - 0.09 * strike
+        : 0.03 * stride + 0.17 * windUp - 0.28 * strike;
+      if (knight) {
+        unit.base.setEnabled(leap < 0.04);
+        unit.legs?.forEach((leg, i) => {
+          const reach =
+            i < 2
+              ? -0.78 + 1.48 * ease((phase - 0.37) / 0.42)
+              : -0.82 + 0.86 * ease((phase - 0.56) / 0.37);
+          leg.rotation.x = leap * (reach + (i % 2 ? 0.16 : -0.16));
+        });
+      }
       if (unit.arm) {
         unit.arm.position.z = -0.18 * strike;
-        unit.arm.rotation.x =
-          0.64 * windUp -
-          (magic ? 0.67 : 1.11) * strike -
-          (knight ? 0.74 : 0) * leap;
+        unit.arm.rotation.x = knight
+          ? -0.45 * leap - 1.73 * strike
+          : 0.64 * windUp - (magic ? 0.67 : 1.11) * strike;
       }
       if (victim) {
         victim.root.rotation.y =
@@ -124,8 +135,19 @@ export function direct(
       if (move.promotion && t > 0.71)
         fx.burst(to, clamp((t - 0.71) / 0.29), true);
       if (mode === "Epic" && combat) {
-        camera.position.copyFrom(Vector3.Lerp(home, close, focus));
-        camera.setTarget(Vector3.Lerp(target, aim, focus));
+        // Hold both combatants in frame while the mount clears the intervening rank.
+        const follow = knight
+          ? unit.root.position.subtract(impact).scale(0.46 * leap)
+          : Vector3.Zero();
+        if (knight) follow.y = 0.23 + 0.48 * leap;
+        camera.position.copyFrom(
+          Vector3.Lerp(
+            home,
+            close.add(follow).subtract(normal.scale(0.09)),
+            focus,
+          ),
+        );
+        camera.setTarget(Vector3.Lerp(target, aim.add(follow), focus));
       }
     },
     reset() {

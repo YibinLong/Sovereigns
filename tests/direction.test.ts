@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { beat, pace } from "../src/direction/timing";
 import { Match } from "../src/core/match";
-import { direct, type Actor } from "../src/direction/direct";
+import { direct, rest, type Actor } from "../src/direction/direct";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -12,6 +12,54 @@ import { effects } from "../src/direction/effects";
 test("ordinary movement never performs a combat strike", () => {
   expect(beat(0.49, "Classic", false, 1).strike).toBe(0);
   expect(pace("toString")).toBe("Classic");
+});
+test("skipping a cavalry charge resets the camera, leg joints and base", () => {
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const home = new Vector3(0, 9, 6);
+    const camera = new FreeCamera("general", home.clone(), scene);
+    camera.setTarget(Vector3.Zero());
+    const actor = (role: string): Actor => ({
+      root: new TransformNode("root", scene),
+      body: new TransformNode("body", scene),
+      base: new TransformNode("base", scene),
+      role,
+      yaw: 0.99,
+    });
+    const rider = actor("n");
+    const legs = Array.from(
+      { length: 4 },
+      (_, i) => new TransformNode("leg" + i, scene),
+    );
+    rider.legs = legs;
+    const game = new Match("4k3/8/8/4p3/8/5N2/8/4K3 w - - 0 1");
+    const move = game.play({ id: "1", from: "f3", to: "e5", expectedPly: 0 });
+    const shot = direct(
+      move,
+      new Map([
+        ["f3", rider],
+        ["e5", actor("p")],
+      ]),
+      camera,
+      effects(scene),
+      "Epic",
+    );
+    shot.frame(0.23);
+    expect(rider.base.isEnabled()).toBe(false);
+    expect(rider.body.position.y).toBeGreaterThan(0.9);
+    expect(new Set(legs.map((leg) => leg.rotation.x)).size).toBe(4);
+    expect(camera.position.equals(home)).toBe(false);
+    shot.reset();
+    rest(rider);
+    expect(camera.position.equals(home)).toBe(true);
+    expect(rider.base.isEnabled()).toBe(true);
+    expect(rider.root.rotation.y).toBe(0.99);
+    expect(rider.body.position.y).toBe(0);
+    expect(legs.every((leg) => leg.rotation.x === 0)).toBe(true);
+  } finally {
+    engine.dispose();
+  }
 });
 for (const mode of ["Epic", "Classic", "Blitz"] as const) {
   test(
