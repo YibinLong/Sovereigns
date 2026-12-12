@@ -9,7 +9,10 @@ try {
   });
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
-  await page.goto(process.argv[2] ?? "http://localhost:4173/");
+  await page.goto(
+    process.argv.slice(2).find((arg) => !arg.startsWith("--")) ??
+      "http://localhost:4173/",
+  );
   await page.waitForFunction(
     () => document.querySelector("output").value === "Dawn to move",
   );
@@ -31,6 +34,12 @@ try {
       };
     }),
   );
+  if (process.argv.includes("--throne")) {
+    const ready = page.waitForResponse("**/sovereigns.glb");
+    await page.click("#throne");
+    assert((await ready).ok());
+    await page.waitForTimeout(1200);
+  }
   // Measure animation-frame cadence only during the directed capture, excluding setup and pause.
   await page.evaluate(() => {
     const canvas = document.querySelector("canvas");

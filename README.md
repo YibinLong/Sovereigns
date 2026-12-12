@@ -77,3 +77,7 @@ The score uses seeded synthesis with no sample library. A dedicated browser work
 ## Capture profiling
 
 Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev` with the project Node toolchain. It opens a clean local match in Chrome at 1920 x 1080. It reports the renderer, first playable transfer and browser animation-frame cadence during two Epic knight captures. The optional URL defaults to the Vite preview on port 4173. The measurements cover callback timing, not GPU presentation or display latency.
+
+## Throne reserves
+
+Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. Entering Throne for the first time downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.
