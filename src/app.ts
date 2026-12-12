@@ -1,11 +1,14 @@
 import { pace } from "./direction/timing";
 import "./style.css";
-import { Match, type MoveIntent } from "./core/match";
+import { installLog, label } from "./journal";
+import { LocalSession } from "./session/local";
+import { type MoveIntent } from "./core/match";
 import { createCourt } from "./world/court";
 import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {
-  let match = new Match();
+  const session = new LocalSession();
+  let match = session.game;
   let selected: Square | undefined;
   let ready = false;
   const court = await createCourt(document.querySelector("canvas")!, (s) => {
@@ -40,32 +43,42 @@ async function boot() {
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") court.skip();
   });
-  function render() {
-    const result = match.result;
-    status.value = result
-      ? result.reason === "checkmate"
-        ? (result.winner === "w" ? "Dawn" : "Veil") + " wins"
-        : "Draw · " + result.reason
-      : (match.turn === "w" ? "Dawn" : "Veil") +
-        " to move" +
-        (match.check ? " · Check" : "");
-    court.sync(match, pace(tempo.value));
+  function render(animate = false) {
+    status.value = label(match.result, match);
+    const notice = document.querySelector<HTMLElement>("#notice")!;
+    notice.hidden = !session.notice;
+    notice.textContent = session.notice;
+    court.sync(match, animate ? pace(tempo.value) : "Instant");
     selected = undefined;
   }
+  function submit(intent: MoveIntent) {
+    match.play(intent);
+    session.persist();
+    render(true);
+  }
+  installLog(
+    () => match,
+    submit,
+    (action) => {
+      match.declare(action);
+      session.persist();
+      render();
+    },
+    court.skip,
+  );
   function select(square: Square) {
     if (match.result) return;
     const move = selected && match.legal(selected).find((m) => m.to === square);
     if (selected && move) {
       const from = selected;
       function play(promotion?: MoveIntent["promotion"]) {
-        match.play({
+        submit({
           from,
           to: square,
           promotion,
           id: String(match.ply),
           expectedPly: match.ply,
         });
-        render();
       }
       if (move.promotion) {
         const dialog = document.querySelector<HTMLDialogElement>("#promotion")!;
@@ -94,7 +107,8 @@ async function boot() {
   };
   reset.onclose = () => {
     if (reset.returnValue === "new") {
-      match = new Match();
+      session.reset();
+      match = session.game;
       render();
     }
   };

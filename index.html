@@ -24,7 +24,10 @@
         >Sovereigns
       </h1>
       <output aria-live="polite">Assembling armies…</output>
-      <button id="new">New match</button>
+      <div class="match-actions">
+        <button id="journal">Match log</button
+        ><button id="new">New match</button>
+      </div>
     </header>
     <footer>
       <div><small>Local match</small><em>The Valley of Kings</em></div>
@@ -45,6 +48,48 @@
         ><button id="flip" aria-label="Flip board" title="Flip board">↻</button>
       </nav>
     </footer>
+    <p id="notice" role="alert" hidden></p>
+    <dialog id="ledger" aria-labelledby="log-title">
+      <form method="dialog" class="ledger-top">
+        <h2 id="log-title">Match log</h2>
+        <button aria-label="Close log">&times;</button>
+      </form>
+      <p id="summary"></p>
+      <div class="columns">
+        <small>Turn</small><small>Dawn</small><small>Veil</small>
+      </div>
+      <ol id="moves" tabindex="0" aria-label="Moves"></ol>
+      <section id="commands">
+        <form id="entry">
+          <label for="notation">Enter a move</label>
+          <div>
+            <input
+              autocomplete="off"
+              id="notation"
+              maxlength="10"
+              placeholder="Nf3 or g1f3"
+              spellcheck="false"
+            /><button>Play</button>
+          </div>
+        </form>
+        <p id="move-error" role="alert" hidden></p>
+        <div id="claim-tools" hidden>
+          <button id="claim">Claim draw</button>
+          <p id="claim-help"></p>
+        </div>
+        <div class="end-actions">
+          <button id="agree">Agree draw</button
+          ><button id="resign">Resign</button>
+        </div>
+      </section>
+    </dialog>
+    <dialog id="decision" aria-labelledby="decision-title">
+      <h2 id="decision-title"></h2>
+      <form method="dialog">
+        <button value="cancel">Cancel</button
+        ><button id="confirm" value="yes">Confirm</button>
+      </form>
+    </dialog>
     <dialog id="promotion">
       <h2>Promote pawn</h2>
       <form method="dialog">

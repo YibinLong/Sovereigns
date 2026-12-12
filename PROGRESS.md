@@ -16,3 +16,9 @@ Dawn and Veil are now separate 3D figures in Throne view. Their independent mask
 The Blender court export separates bases, bodies and shoulder pivots. src/direction uses these rigs for deterministic movement, a first shared capture sequence, a promotion burst, castling paths and persistent cracks. Epic frames captures. Blitz omits the windup. Chrome verified matching post-capture pictures across six playback paths including skips and reduced motion. Type checking, lint, 16 unit tests, production build and 3 browser tests passed.
 
 Next, add reliable local match recovery, result actions and move history, keeping a shared contract for online rooms. Visual work remains substantial. The current animation moves miniature figures with one articulated arm. It needs richer rigs, distinct combat choreography, retinues, audio, camera refinement and lighting work.
+
+## Match log and local recovery
+
+The shared-screen game now restores from a versioned replay plus a validated terminal declaration. Match log includes keyboard entry, history, resignation and draw actions. Tested refresh during animation, cancellation, underpromotion, draw and resignation recovery, stale tabs, damaged records and unavailable storage. 22 unit tests and 6 production Chrome tests passed.
+
+Next, implement authoritative invitation rooms with separate guest credentials, resync and two-browser testing. Local agreement assumes both players share one screen. Online agreement must require two distinct seats. Do not trust a remote declaration or client-provided side. Keep remote state separate from the local save. See the remaining art, audio and performance work above.
