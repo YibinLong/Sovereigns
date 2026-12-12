@@ -31,6 +31,10 @@ export async function createCourt(
     | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function skip() {
+    if (active) canvas.dispatchEvent(new Event("interrupted"));
+    finish();
+  }
+  function finish() {
     if (!active) return;
     const { shot, settle } = active;
     active = undefined;
@@ -245,7 +249,7 @@ export async function createCourt(
     const now = performance.now();
     if (active) {
       const t = (now - active.start) / active.shot.duration;
-      if (t >= 1) skip();
+      if (t >= 1) finish();
       else active.shot.frame(t);
       dirty = true;
     }

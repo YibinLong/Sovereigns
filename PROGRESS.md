@@ -30,3 +30,9 @@ Wrangler serves static files and one SQLite-backed Durable Object per match. The
 Verification on the local Workers runtime included 24 unit tests and 10 Chrome tests. Two profiles played through checkmate at different speeds and restored a seat. Two simultaneous redemptions produced one success. A disconnected guest reconnected and a duplicate delivery applied only once. The first public Worker deployment targeted sovereigns.valley-of-kings.workers.dev. Verify live status separately from deployment acceptance.
 
 HTTPS became available after initial certificate provisioning. All four room tests passed on https://sovereigns.valley-of-kings.workers.dev (Worker version 7b474804-edbf-4d31-b24a-0fcec15166a8). On one cold Chrome launch at 1920 × 1080 the RTX 3070 rendered the opening board after approximately 2.5 seconds and 5375 KiB transferred. This is a single observation, not a performance distribution. Next prioritize original adaptive sound, atmospheric animation, character fidelity, combat and sustained frame measurements.
+
+## Adaptive audio
+
+The two 90-second D minor layers share a Web Audio start time. Vespers carries wind, strings and bells. Siege brings in drums and synthesized voices as pieces fall or a king comes under threat. The mix thins again in the endgame. Short procedural effects follow camera orientation and animation timing. Both the mixer and tempo belong to each browser.
+
+Verification included 26 unit tests, 12 Chrome tests and a listen to a recorded in-game capture. Chrome decoded both layers to 90 seconds. Moving initial synthesis to a worker reduced the observed delay from first pointer press to selection cue scheduling from 937 ms to 63 ms on two individual runs. Check repetition over longer sessions and add more variation, pauses after major losses and Sovereign cues as choreography expands. Next focus on the armies, where the current placeholder riders and similar royal silhouettes read poorly at playing distance.

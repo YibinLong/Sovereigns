@@ -35,6 +35,7 @@
         <small id="seat">Local match</small><em>The Valley of Kings</em>
       </div>
       <div class="playback">
+        <button id="sound" aria-haspopup="dialog">Sound</button>
         <button id="skip" hidden>Skip</button>
         <label
           >Tempo<select aria-label="Presentation speed" id="pace">
@@ -52,6 +53,15 @@
       </nav>
     </footer>
     <p id="notice" role="alert" hidden></p>
+    <dialog id="mixer" aria-labelledby="mix-title">
+      <h2 id="mix-title">Sound</h2>
+      <label>Music <input id="music" type="range" value="45" /></label>
+      <label>Effects <input id="effects" type="range" value="65" /></label>
+      <form method="dialog">
+        <button type="button" id="mute" aria-pressed="false">Mute all</button
+        ><button>Done</button>
+      </form>
+    </dialog>
     <dialog id="invitation" aria-labelledby="invitation-title">
       <h2 id="invitation-title">Invite a friend</h2>
       <p>

@@ -59,3 +59,17 @@ Run `npm run build` and then `npm run rooms` to play against a second local brow
 The Worker checks origin and routes each room to a SQLite-backed Durable Object. Both guests authenticate through separate HttpOnly, room-scoped cookies. The invitation fragment is removed after redemption. The server serializes moves, validates the seat, assigns a monotonic version even to draw offers, and stores acknowledgments and game state together. Clients receive recoverable snapshots on connect and each accepted command. Opponents never need to wait for a cinematic to finish.
 
 Deploy with `npm run deploy` from a verified checkout and authorized Wrangler session. Review the target name and active account before deploying. No API key or password belongs in this repository.
+
+## Sound
+
+The first interaction starts audio. Select Sound beside Tempo to adjust music and effects independently or mute both. Preferences stay in the browser. Hidden tabs fade out.
+
+The two original score layers are checked in. To rebuild them from the repository root, run
+
+~~~powershell
+python -m venv .tools/sound
+.tools/sound/Scripts/python.exe -m pip install -r tools/audio/requirements.txt
+.tools/sound/Scripts/python.exe tools/audio/score.py
+~~~
+
+The score uses seeded synthesis with no sample library. A dedicated browser worker in src/audio/sounds.ts generates short effects at 32 kHz. The mixer schedules them against the audio clock using the same contact fraction as the capture animation.
