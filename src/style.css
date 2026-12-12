@@ -147,3 +147,45 @@ h2 {
     justify-content: center;
   }
 }
+footer .playback {
+  display: flex;
+  gap: 8px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+}
+.playback label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #101725db;
+  border: 1px solid #e1c68d96;
+  padding: 0 12px;
+  color: #e8c388;
+  text-transform: uppercase;
+  font: 600 10px system-ui;
+  letter-spacing: 0.15em;
+}
+select {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 11px 3px;
+  background: #141c2b;
+  color: #fff2da;
+  font: 16px Georgia;
+  border: none;
+}
+@media (max-width: 900px) {
+  footer {
+    justify-content: space-between;
+  }
+  footer .playback {
+    position: static;
+    transform: none;
+  }
+  .playback label {
+    font-size: 0;
+    gap: 0;
+  }
+}

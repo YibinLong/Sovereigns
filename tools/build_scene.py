@@ -43,7 +43,7 @@ def solid(mat, pos, size, sides=0, top=1, tilt=0, bevel=0):
         edges = list({e for v in verts for e in v.link_edges})
         bmesh.ops.bevel(mesh,geom=verts+edges,offset=bevel,segments=1,affect='EDGES',material=mat)
 
-def finish(name):
+def finish(name,parent=None,pivot=(0,0,0)):
     mesh.normal_update()
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
@@ -55,7 +55,12 @@ def finish(name):
     mesh.clear()
     for mat in materials:
         data.materials.append(mat)
-    bpy.context.collection.objects.link(bpy.data.objects.new(name,data))
+    obj=bpy.data.objects.new(name,data)
+    bpy.context.collection.objects.link(obj)
+    if parent:
+        data.transform(Matrix.Translation(tuple(-v for v in pivot)))
+        obj.parent=parent
+        obj.location=pivot
 
 for i in range(8):
     for j in range(8):
@@ -89,9 +94,12 @@ frame=Matrix.Identity(4)
 # Champions face +Y. Build each at the origin for instancing in either formation.
 for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
     for role in 'prnbqk':
+        root=bpy.data.objects.new(side+role,None)
+        bpy.context.collection.objects.link(root)
         solid(iron,(0,0,.019),(.64,.64,.038),24)
         solid(trim,(0,0,.048),(.62,.62,.03),24,.94)
         solid(cloth,(0,0,.068),(.57,.57,.025),24)
+        finish(side+role+'Base',root)
         if role=='r':
             solid(armor,(0,0,.4),(.52,.52,.64),8,.83)
             for z in [.15,.64,.75]:
@@ -124,6 +132,7 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             part(trim,0,0,.35,.25,.212,.05)
             part(cloth,0,-.103,.348,.43,.13,.5,10,.78)
             for s in [-1,1]:
+                if s==1: continue
                 part(armor,s*.151,0,.51,.167,.23,.117,8,.61)
                 part(trim,s*.151,0,.462,.174,.233,.03)
                 part(armor,s*.17,.033,.404,.095,.126,.134)
@@ -148,10 +157,26 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
                 part(trim,-.112,.158,.38,.336,.06,.357,8)
                 part(cloth,-.112,.183,.38,.292,.061,.311,8)
                 part(trim,-.112,.22,.38,.086,.018,.112,6)
+            # Gold seams and a heraldic lozenge on the mantle.
+            for s in [-1,1]:
+                part(trim,s*.123,-.153,.326,.016,.015,.401,6,1,-s*.11)
+            part(trim,0,-.172,.395,.081,.011,.129,4,.03)
+            part(trim,0,-.172,.267,.003,.011,.13,4,26)
+        finish(side+role+'Body',root)
+        if role!='r':
+            part(armor,.165,0,.51,.167,.23,.117,8,.61)
+            part(trim,.165,0,.462,.174,.233,.03)
+            part(armor,.189,.031,.402,.108,.134,.131)
+            part(armor,.218,.09,.408,.084,.119,.087)
+            part(trim,.223,.113,.386,.098,.097,.051)
+            if role=='p':
+                part(trim,.223,.113,.479,.17,.049,.039,0)
+                part(silver,.223,.113,.625,.068,.038,.27,4,.43)
+                part(silver,.223,.113,.802,.03,.016,.089,4,0)
             else:
-                part(trim,.223,.07,.507,.035,.035,.826)
-                part(trim,.223,.07,.97,.089,.089,.165,5,0)
-        finish(side+role)
+                part(trim,.223,.113,.507,.035,.035,.826)
+                part(trim,.223,.113,.97,.089,.089,.165,5,0)
+            finish(side+role+'Arm',root,(.165,0,.51+dz))
 mesh.free()
 target=Path(__file__).resolve().parents[1]/'public'/'court.glb'
 bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True)

@@ -65,3 +65,61 @@ test("the optional horizon streams on demand and a failed request allows retry",
   await page.click("#throne");
   expect((await recovered).ok()).toBe(true);
 });
+
+test("capture converges after a skip, speed change or full playback", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tempo = page.locator("#pace");
+  const skip = page.locator("#skip");
+  const turn = page.locator("output");
+  await expect(turn).toHaveText("Dawn to move");
+  let expected = "";
+  for (const mode of [
+    "Instant",
+    "Epic",
+    "Classic",
+    "Blitz",
+    "full",
+    "reduced",
+  ]) {
+    await expect(turn).toHaveText("Dawn to move");
+    await tempo.selectOption("Instant");
+    for (const [x, y] of [
+      [612, 490],
+      [610, 370],
+      [545, 220],
+      [543, 317],
+    ])
+      await page.mouse.click(x, y);
+    if (mode === "reduced")
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    await tempo.selectOption(
+      mode === "full" || mode === "reduced" ? "Epic" : mode,
+    );
+    await page.mouse.click(610, 370);
+    await page.mouse.click(543, 317);
+    await expect(turn).toHaveText("Veil to move");
+    if (mode === "Epic") {
+      await expect(skip).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+    if (mode === "Classic") {
+      await expect(skip).toBeVisible();
+      await tempo.selectOption("Blitz");
+    }
+    if (mode === "reduced" || mode === "Instant")
+      expect(await skip.isVisible()).toBe(false);
+    await expect(skip).toBeHidden({ timeout: 9000 });
+    const board = (
+      await page.screenshot({
+        clip: { x: 235, y: 113, width: 680, height: 511 },
+      })
+    ).toString("base64");
+    if (expected)
+      expect(board === expected, "rendered board for " + mode).toBe(true);
+    else expected = board;
+    await page.click("#new");
+    await page.locator("#reset button[value=new]").click();
+  }
+});

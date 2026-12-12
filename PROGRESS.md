@@ -10,3 +10,9 @@
 ## Sovereigns
 
 Dawn and Veil are now separate 3D figures in Throne view. Their independent mask pivots react to committed orders and captures. They are still busts with distant architectural silhouettes. Hands, expressive posture changes, promotion intervention and the final surrender remain to be built. Keep the fast tactical view clear. Next, tackle animated champions, combat and presentation speed.
+
+## First animation pass
+
+The Blender court export separates bases, bodies and shoulder pivots. src/direction uses these rigs for deterministic movement, a first shared capture sequence, a promotion burst, castling paths and persistent cracks. Epic frames captures. Blitz omits the windup. Chrome verified matching post-capture pictures across six playback paths including skips and reduced motion. Type checking, lint, 16 unit tests, production build and 3 browser tests passed.
+
+Next, add reliable local match recovery, result actions and move history, keeping a shared contract for online rooms. Visual work remains substantial. The current animation moves miniature figures with one articulated arm. It needs richer rigs, distinct combat choreography, retinues, audio, camera refinement and lighting work.

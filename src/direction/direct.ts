@@ -1,0 +1,137 @@
+import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Square } from "chess.js";
+import { coordinates } from "../world/grid";
+import type { Accepted } from "../core/match";
+import { beat, ease, clamp, timings, type Pace } from "./timing";
+import type { effects } from "./effects";
+
+export type Actor = {
+  root: TransformNode;
+  arm?: TransformNode;
+  body: TransformNode;
+  base: TransformNode;
+  role: string;
+  yaw: number;
+};
+export function rest(unit: Actor) {
+  unit.root.rotation.set(0, unit.yaw, 0);
+  unit.root.scaling.setAll(1);
+  unit.body.rotation.setAll(0);
+  unit.body.position.setAll(0);
+  unit.base.setEnabled(true);
+  if (unit.arm) {
+    unit.arm.rotation.setAll(0);
+    unit.arm.position.z = 0;
+  }
+}
+function center(square: Square) {
+  const { x, z } = coordinates(square);
+  return new Vector3(x, 0, z);
+}
+function shortest(angle: number) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+// One accepted ply owns the actors until its shot ends or is interrupted.
+export function direct(
+  event: Accepted,
+  actors: Map<Square, Actor>,
+  camera: FreeCamera,
+  fx: ReturnType<typeof effects>,
+  mode: Pace,
+) {
+  const { move, capture, rookMove } = event;
+  const unit = actors.get(move.from)!;
+  const victim = capture && actors.get(capture.square);
+  const rook = rookMove && actors.get(rookMove.from);
+  const from = center(move.from),
+    to = center(move.to);
+  const impact = capture ? center(capture.square) : to;
+  const delta = to.subtract(from);
+  const yaw = Math.atan2(-delta.x, -delta.z);
+  const home = camera.position.clone(),
+    target = camera.getTarget().clone();
+  const sign = Math.sign(home.z);
+  const distance = delta.length();
+  const combat = !!capture;
+  const duration = timings[mode][combat ? "capture" : "move"];
+  const focusPoint = impact.add(new Vector3(0, 0.38, 0));
+  const normal = delta.normalizeToNew();
+  const side = normal.x < 0 ? -1 : 1;
+  const close = focusPoint.add(
+    new Vector3(
+      -normal.z * side * sign * 3.25,
+      2.25,
+      normal.x * side * sign * 3.25,
+    ),
+  );
+  const aim = focusPoint.subtract(normal.scale(0.34));
+  const knight = unit.role === "n";
+  const magic = unit.role === "q" || unit.role === "b";
+  return {
+    duration,
+    frame(t: number) {
+      const { advance, strike, windUp, fall, flare, focus } = beat(
+        t,
+        mode,
+        combat,
+        distance,
+      );
+      const turning = ease(t / 0.19) * (1 - ease((t - 0.78) / 0.22));
+      const stride = Math.sin(Math.PI * advance);
+      const leap = combat
+        ? Math.sin(Math.PI * clamp(t / (mode === "Blitz" ? 0.37 : 0.46)))
+        : stride;
+      unit.root.position.copyFrom(Vector3.Lerp(from, to, advance));
+      unit.root.rotation.y = unit.yaw + shortest(yaw - unit.yaw) * turning;
+      unit.body.position.y =
+        (knight ? leap : stride) *
+        (knight
+          ? 0.85
+          : magic
+            ? 0.13
+            : 0.046 * Math.abs(Math.sin(advance * distance * 8)));
+      unit.body.rotation.x =
+        (knight ? 0.14 : 0.03) * stride + 0.17 * windUp - 0.28 * strike;
+      if (unit.arm) {
+        unit.arm.position.z = -0.18 * strike;
+        unit.arm.rotation.x =
+          0.64 * windUp -
+          (magic ? 0.67 : 1.11) * strike -
+          (knight ? 0.74 : 0) * leap;
+      }
+      if (victim) {
+        victim.root.rotation.y =
+          victim.yaw + shortest(yaw + Math.PI - victim.yaw) * turning;
+        victim.root.rotation.x = 1.42 * fall;
+        victim.root.position.copyFrom(impact.add(normal.scale(0.24 * fall)));
+        victim.root.position.y = -0.23 * fall;
+        victim.root.scaling.setAll(1 - ease((fall - 0.35) / 0.65));
+        victim.base.setEnabled(fall === 0);
+        if (victim.arm) victim.arm.rotation.x = -0.52 * windUp;
+        fx.burst(impact, flare);
+      }
+      if (rook && rookMove) {
+        const r = ease((t - 0.11) / 0.89);
+        rook.root.position.copyFrom(
+          Vector3.Lerp(center(rookMove.from), center(rookMove.to), r),
+        );
+        rook.root.position.z += sign * 0.48 * Math.sin(r * Math.PI);
+        unit.root.position.z -= sign * 0.35 * stride;
+      }
+      if (move.promotion && t > 0.71)
+        fx.burst(to, clamp((t - 0.71) / 0.29), true);
+      if (mode === "Epic" && combat) {
+        camera.position.copyFrom(Vector3.Lerp(home, close, focus));
+        camera.setTarget(Vector3.Lerp(target, aim, focus));
+      }
+    },
+    reset() {
+      fx.clear();
+      camera.position.copyFrom(home);
+      camera.setTarget(target);
+    },
+  };
+}

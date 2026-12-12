@@ -39,3 +39,7 @@ In **Throne** view the distant Sovereign loads on demand. Flip the board to see 
 ~~~powershell
 & $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/sovereigns.py
 ~~~
+
+## Presentation
+
+Use **Tempo** to switch between Epic (directed capture camera), Classic (fixed camera), Blitz (short impact) and Instant. The choice is remembered locally where browser storage is available. System reduced motion takes precedence. Skip or Escape finishes the current move. Playing the next move also settles the last one. The chess state always advances immediately.
