@@ -189,3 +189,130 @@ select {
     gap: 0;
   }
 }
+#notice {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe3a1;
+  background: #181822ed;
+  padding: 10px 16px;
+  max-width: 80vw;
+  z-index: 2;
+  font: 14px system-ui;
+}
+#ledger {
+  width: min(392px, 94vw);
+  text-align: left;
+  max-height: 90dvh;
+}
+.ledger-top,
+.end-actions,
+#entry div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ledger-top button {
+  font: 24px Georgia;
+  padding: 2px 10px;
+  border: none;
+}
+.ledger-top h2 {
+  margin: 0;
+  font-size: 28px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 20% 40% 40%;
+  padding: 8px 12px;
+  text-align: center;
+}
+.columns small {
+  margin: 0;
+}
+#moves {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  min-height: 65px;
+  max-height: 28vh;
+  overflow: auto;
+  border-block: 1px solid #e1c68d66;
+}
+#moves:empty:after {
+  display: block;
+  content: "No moves yet";
+  margin: 20px auto;
+  text-align: center;
+  color: #ded3bc;
+}
+#moves li:nth-child(odd) {
+  background: #ffffff09;
+}
+#moves li span:first-child {
+  color: #cfac73;
+  font-variant-numeric: tabular-nums;
+}
+#moves li:last-child span:last-child,
+#summary {
+  color: #ffd995;
+}
+#entry label {
+  font-size: 16px;
+}
+#entry div {
+  margin-top: 8px;
+}
+#notation {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  background: #0c101a;
+  color: inherit;
+  border: 1px solid #777361;
+  font: 16px Georgia;
+}
+#notation::placeholder {
+  color: #aaa798;
+}
+.end-actions {
+  margin-top: 18px;
+}
+.end-actions button {
+  flex: 1;
+  padding-inline: 6px;
+}
+#resign {
+  color: #ffb5a6;
+}
+#move-error,
+#claim-help {
+  font: 14px/1.5 system-ui;
+  color: #ffc7a9;
+}
+#claim-tools {
+  margin-top: 14px;
+}
+@media (max-width: 1100px) {
+  header .match-actions button {
+    padding: 10px;
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 760px) {
+  header .match-actions {
+    display: grid;
+    gap: 4px;
+  }
+  header .match-actions button {
+    font-size: 9px;
+    padding: 6px;
+  }
+  output {
+    max-width: 48vw;
+    white-space: normal;
+    text-align: center;
+  }
+}

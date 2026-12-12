@@ -13,7 +13,14 @@ export type MoveIntent = Readonly<{
   to: Square;
   promotion?: "q" | "r" | "b" | "n";
 }>;
+export type Declaration =
+  | { kind: "resign"; by: Color }
+  | { kind: "agreement" }
+  | { kind: "claim"; intended?: MoveIntent };
+
 export type Result =
+  | { reason: "resignation"; winner: Color }
+  | { reason: "agreement" | "threefold" | "50-move" }
   | { reason: "checkmate"; winner: Color }
   | { reason: "stalemate" | "insufficient-material" | "fivefold" | "75-move" };
 
@@ -28,13 +35,19 @@ export type Accepted = Readonly<{
   result?: Readonly<Result>;
 }>;
 
-export type RecordV1 = { version: 1; initialFen: string; moves: MoveIntent[] };
+export type RecordV1 = {
+  version: 1;
+  initialFen: string;
+  moves: MoveIntent[];
+  declaration?: Declaration;
+};
 
 export class Match {
   readonly #board: Chess;
   readonly #events = new Map<string, Accepted>();
   readonly #positions = new Map<string, number>();
   readonly #initialFen: string;
+  #ending?: { declaration: Declaration; result: Result };
 
   constructor(initialFen = DEFAULT_POSITION) {
     this.#board = new Chess(initialFen);
@@ -69,6 +82,7 @@ export class Match {
     return Number(this.fen.split(" ")[4]);
   }
   get result(): Result | undefined {
+    if (this.#ending) return this.#ending.result;
     if (this.#board.isCheckmate())
       return { reason: "checkmate", winner: this.turn === "w" ? "b" : "w" };
     if (this.#board.isStalemate()) return { reason: "stalemate" };
@@ -79,6 +93,61 @@ export class Match {
   }
   get canClaimDraw() {
     return !this.result && (this.repetitions >= 3 || this.halfMoves >= 100);
+  }
+  get canAnnounceDraw() {
+    if (
+      this.result ||
+      !(
+        this.halfMoves >= 99 ||
+        [...this.#positions.values()].some((count) => count >= 2)
+      )
+    )
+      return false;
+    return this.#board.moves({ verbose: true }).some((m) => {
+      const parts = m.after.split(" ");
+      return (
+        Number(parts[4]) >= 100 ||
+        (this.#positions.get(parts.slice(0, 4).join(" ")) ?? 0) >= 2
+      );
+    });
+  }
+  declare(action: Declaration) {
+    if (this.result) throw new Error("Match finished");
+    let result: Result;
+    switch (action.kind) {
+      case "resign":
+        if (action.by !== "w" && action.by !== "b")
+          throw new Error("Invalid side");
+        result = {
+          reason: "resignation",
+          winner: action.by === "w" ? "b" : "w",
+        };
+        break;
+      case "agreement":
+        result = { reason: "agreement" };
+        break;
+      case "claim": {
+        // An announced move is evidence for the claim, never a move on the live board.
+        if (
+          action.intended &&
+          (action.intended.expectedPly !== this.ply ||
+            this.#events.has(action.intended.id))
+        )
+          throw new Error("Stale claim");
+        const position = action.intended ? Match.restore(this.save()) : this;
+        if (action.intended) position.play(action.intended);
+        if (position.repetitions >= 3) result = { reason: "threefold" };
+        else if (position.halfMoves >= 100) result = { reason: "50-move" };
+        else throw new Error("No draw available");
+        break;
+      }
+      default:
+        throw new Error("Invalid declaration");
+    }
+    this.#ending = {
+      declaration: structuredClone(action),
+      result: Object.freeze(result),
+    };
   }
   piece(square: Square) {
     return this.#board.get(square);
@@ -149,6 +218,7 @@ export class Match {
       version: 1,
       initialFen: this.#initialFen,
       moves: this.history.map((e) => e.move),
+      declaration: structuredClone(this.#ending?.declaration),
     };
   }
   static restore(record: RecordV1) {
@@ -164,6 +234,7 @@ export class Match {
         throw new Error("Invalid replay order");
       game.play(move);
     }
+    if (record.declaration !== undefined) game.declare(record.declaration);
     return game;
   }
 }
