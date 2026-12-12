@@ -1,0 +1,169 @@
+import {
+  Chess,
+  DEFAULT_POSITION,
+  type Square,
+  type Piece,
+  type Color,
+} from "chess.js";
+
+export type MoveIntent = Readonly<{
+  id: string;
+  expectedPly: number;
+  from: Square;
+  to: Square;
+  promotion?: "q" | "r" | "b" | "n";
+}>;
+export type Result =
+  | { reason: "checkmate"; winner: Color }
+  | { reason: "stalemate" | "insufficient-material" | "fivefold" | "75-move" };
+
+export type Accepted = Readonly<{
+  move: MoveIntent;
+  ply: number;
+  san: string;
+  fenAfter: string;
+  capture?: Readonly<{ square: Square; piece: Readonly<Piece> }>;
+  rookMove?: Readonly<{ from: Square; to: Square }>;
+  check: boolean;
+  result?: Readonly<Result>;
+}>;
+
+export type RecordV1 = { version: 1; initialFen: string; moves: MoveIntent[] };
+
+export class Match {
+  readonly #board: Chess;
+  readonly #events = new Map<string, Accepted>();
+  readonly #positions = new Map<string, number>();
+  readonly #initialFen: string;
+
+  constructor(initialFen = DEFAULT_POSITION) {
+    this.#board = new Chess(initialFen);
+    this.#initialFen = this.#board.fen();
+    this.#countPosition();
+  }
+
+  // FEN's first four fields include side, castling rights and legal en passant.
+  #key() {
+    return this.#board.fen().split(" ").slice(0, 4).join(" ");
+  }
+  #countPosition() {
+    const key = this.#key();
+    this.#positions.set(key, (this.#positions.get(key) ?? 0) + 1);
+  }
+  get ply() {
+    return this.#events.size;
+  }
+  get fen() {
+    return this.#board.fen();
+  }
+  get turn() {
+    return this.#board.turn();
+  }
+  get check() {
+    return this.#board.inCheck();
+  }
+  get repetitions() {
+    return this.#positions.get(this.#key()) ?? 0;
+  }
+  get halfMoves() {
+    return Number(this.fen.split(" ")[4]);
+  }
+  get result(): Result | undefined {
+    if (this.#board.isCheckmate())
+      return { reason: "checkmate", winner: this.turn === "w" ? "b" : "w" };
+    if (this.#board.isStalemate()) return { reason: "stalemate" };
+    if (this.#board.isInsufficientMaterial())
+      return { reason: "insufficient-material" };
+    if (this.repetitions >= 5) return { reason: "fivefold" };
+    if (this.halfMoves >= 150) return { reason: "75-move" };
+  }
+  get canClaimDraw() {
+    return !this.result && (this.repetitions >= 3 || this.halfMoves >= 100);
+  }
+  piece(square: Square) {
+    return this.#board.get(square);
+  }
+  legal(square: Square) {
+    return this.result ? [] : this.#board.moves({ square, verbose: true });
+  }
+  get history() {
+    return [...this.#events.values()];
+  }
+
+  play(intent: MoveIntent): Accepted {
+    const { from, to, promotion, id, expectedPly } = intent;
+    if (typeof id !== "string" || !id.trim() || id.length > 128)
+      throw new Error("Invalid command ID");
+    const previous = this.#events.get(id);
+    if (previous) {
+      const old = previous.move;
+      if (
+        old.from !== from ||
+        old.to !== to ||
+        old.promotion !== promotion ||
+        old.expectedPly !== expectedPly
+      )
+        throw new Error("Command ID conflict");
+      return previous;
+    }
+    if (expectedPly !== this.ply) throw new Error("Stale move");
+    if (this.result) throw new Error("Match finished");
+    const candidate = this.#board
+      .moves({ square: from, verbose: true })
+      .find((m) => m.from === from && m.to === to && m.promotion === promotion);
+    if (!candidate) throw new Error("Illegal move");
+    const square: Square = candidate.isEnPassant()
+      ? (`${to[0]}${from[1]}` as Square)
+      : to;
+    const victim = this.#board.get(square);
+    const capture = victim
+      ? Object.freeze({ square, piece: Object.freeze(victim) })
+      : undefined;
+    const rank = from[1];
+    const short = candidate.isKingsideCastle();
+    const rookMove =
+      short || candidate.isQueensideCastle()
+        ? Object.freeze({
+            from: `${short ? "h" : "a"}${rank}` as Square,
+            to: `${short ? "f" : "d"}${rank}` as Square,
+          })
+        : undefined;
+    const move = Object.freeze({ id, expectedPly, from, to, promotion });
+    this.#board.move(move);
+    this.#countPosition();
+    const event = Object.freeze({
+      move,
+      ply: this.ply + 1,
+      san: candidate.san,
+      fenAfter: this.fen,
+      capture,
+      rookMove,
+      check: this.check,
+      result: Object.freeze(this.result),
+    });
+    this.#events.set(id, event);
+    return event;
+  }
+  save(): RecordV1 {
+    return {
+      version: 1,
+      initialFen: this.#initialFen,
+      moves: this.history.map((e) => e.move),
+    };
+  }
+  static restore(record: RecordV1) {
+    if (
+      record.version !== 1 ||
+      typeof record.initialFen !== "string" ||
+      !Array.isArray(record.moves)
+    )
+      throw new Error("Invalid match record");
+    const game = new Match(record.initialFen);
+    for (const move of record.moves) {
+      if (move.expectedPly !== game.ply)
+        throw new Error("Invalid replay order");
+      game.play(move);
+    }
+    return game;
+  }
+}
