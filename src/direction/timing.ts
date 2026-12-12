@@ -13,6 +13,7 @@ export function ease(t: number) {
   const a = clamp(t);
   return a * a * (3 - 2 * a);
 }
+export const impactFraction = (mode: Pace) => (mode === "Blitz" ? 0.36 : 0.49);
 export function beat(t: number, mode: Pace, combat: boolean, distance: number) {
   if (!combat)
     return {
@@ -24,7 +25,7 @@ export function beat(t: number, mode: Pace, combat: boolean, distance: number) {
       focus: 0,
     };
   const fast = mode === "Blitz";
-  const impact = fast ? 0.36 : 0.49;
+  const impact = impactFraction(mode);
   const standOff = Math.min(0.79 / Math.max(1, distance), 0.79);
   const charge = fast ? ease(t / 0.42) : ease((t - 0.075) / 0.39);
   const advance =

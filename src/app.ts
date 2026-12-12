@@ -1,6 +1,7 @@
 import { RemoteSession, createRoom, roomId } from "./session/remote";
 import { pace } from "./direction/timing";
 import "./style.css";
+import { installAudio } from "./audio/mixer";
 import { installLog, label } from "./journal";
 import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
@@ -8,6 +9,7 @@ import { createCourt } from "./world/court";
 import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {
+  const audio = installAudio();
   const session = new LocalSession();
   const remote = roomId ? new RemoteSession(roomId, onRoom) : undefined;
   let match = remote?.game ?? session.game;
@@ -42,6 +44,7 @@ async function boot() {
   canvas.addEventListener("settled", () => {
     skip.hidden = true;
   });
+  canvas.addEventListener("interrupted", audio.cancel);
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") court.skip();
   });
@@ -51,7 +54,12 @@ async function boot() {
     const message = remote?.notice ?? session.notice;
     notice.hidden = !message;
     notice.textContent = message;
-    court.sync(match, animate ? pace(tempo.value) : "Instant");
+    const mode =
+      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? pace(tempo.value)
+        : "Instant";
+    court.sync(match, mode);
+    audio.update(match, animate, mode, flip, !remote || !first);
     selected = undefined;
   }
   function submit(intent: MoveIntent) {
@@ -118,6 +126,7 @@ async function boot() {
         match.piece(square)?.color === match.turn && selected !== square
           ? square
           : undefined;
+      if (selected) audio.choose();
       court.mark(
         selected,
         selected ? match.legal(selected).map((m) => m.to) : [],
@@ -191,18 +200,18 @@ async function boot() {
     const seat = document.querySelector<HTMLElement>("#seat")!;
     if (changed) {
       for (const d of document.querySelectorAll<HTMLDialogElement>(
-        "dialog[open]",
+        "dialog[open]:not(#mixer)",
       )) {
         d.returnValue = "";
         d.close();
       }
       match = remote.game;
       if (first) {
-        first = false;
         flip = state?.seat === "b";
         court.view(throne, flip);
       }
       render(animate);
+      first = false;
     }
     const incoming = state?.offer && state.offer !== remote.seat;
     const message =

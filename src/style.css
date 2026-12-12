@@ -124,6 +124,13 @@ dialog {
 dialog::backdrop {
   background: #0609118c;
 }
+#mixer label {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+  accent-color: #d7b777;
+}
 h2 {
   margin: 0 0 22px;
   font-weight: normal;
