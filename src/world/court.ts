@@ -2,6 +2,7 @@ import { direct, rest, type Actor } from "../direction/direct";
 import { effects } from "../direction/effects";
 import type { Pace } from "../direction/timing";
 import { makeSovereigns } from "./sovereigns";
+import { makeRetinue } from "./retinue";
 import { weatherStone } from "./stone";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
@@ -21,6 +22,7 @@ import "@babylonjs/loaders/glTF/glTFFileLoader";
 import { SQUARES, type Square } from "chess.js";
 import type { Match } from "../core/match";
 import { coordinates, squareAt } from "./grid";
+import { Viewpoint, installNavigation, type Perspective } from "./perspective";
 
 export async function createCourt(
   canvas: HTMLCanvasElement,
@@ -39,6 +41,8 @@ export async function createCourt(
     const { shot, settle } = active;
     active = undefined;
     shot.reset();
+    // Reconstruct the precise orbit pose after Babylon normalizes a shot target.
+    viewpoint.apply(camera, engine.getAspectRatio(camera));
     settle();
     dirty = true;
     canvas.dispatchEvent(new Event("settled"));
@@ -53,41 +57,34 @@ export async function createCourt(
   let sovereigns: Awaited<ReturnType<typeof makeSovereigns>> | undefined;
   let loadingGods = false;
   let dirty = true;
-  let low = false,
-    reverse = false;
-  function view(throne: boolean, flip: boolean) {
+  const viewpoint = new Viewpoint();
+  function redraw() {
     dirty = true;
     skip();
-    low = throne;
-    reverse = flip;
-    sovereigns?.view(low, reverse);
-    if (low && !sovereigns && !loadingGods) {
+    viewpoint.apply(camera, engine.getAspectRatio(camera));
+  }
+  const exploring = installNavigation(canvas, viewpoint, redraw);
+  function view(mode: Perspective, flip: boolean) {
+    viewpoint.set(mode, flip);
+    canvas.dataset.view = mode;
+    redraw();
+    retinue.dress(actors, mode === "mortal");
+    sovereigns?.view(mode, flip);
+    if (mode !== "general" && !sovereigns && !loadingGods) {
       loadingGods = true;
       void makeSovereigns(scene)
         .then((loaded) => {
           sovereigns = loaded;
-          loaded.view(low, reverse);
+          loaded.view(viewpoint.mode, viewpoint.flip);
           dirty = true;
         })
         .catch((error) => console.warn("Distant scenery unavailable", error))
         .finally(() => (loadingGods = false));
     }
-    const aspect = engine.getAspectRatio(camera);
-    camera.fov = 0.68;
-    const zoom = Math.max(1, (low ? 1.6 : 1.12) / aspect);
-    camera.position.set(
-      0,
-      (low ? 4.9 : 12.7) * zoom,
-      (flip ? -1 : 1) * (low ? 12.5 : 9) * zoom,
-    );
-    camera.setTarget(
-      new Vector3(0, low ? 1.2 : 0.48, (flip ? -1 : 1) * (low ? 0 : 0.64)),
-    );
   }
-  view(false, false);
   window.addEventListener("resize", () => {
     engine.resize();
-    view(low, reverse);
+    redraw();
   });
   const fill = new HemisphericLight("Sky", Vector3.Up(), scene);
   fill.diffuse = new Color3(0.81, 0.87, 1);
@@ -111,8 +108,10 @@ export async function createCourt(
   const fx = effects(scene);
   const army = new Map<string, Actor[]>();
   const actors = new Map<Square, Actor>();
+  const retinue = makeRetinue(scene, shadows);
+  view("general", false);
   let shown: string | undefined;
-  function spawn(key: string) {
+  function spawn(key: string): Actor {
     const model = scene.getTransformNodeByName(key)!;
     const instance = model.instantiateHierarchy(null, {
       doNotInstantiate: false,
@@ -150,6 +149,7 @@ export async function createCourt(
       // Turn the mounts in profile so the rider never masks the horse.
       yaw: instance.rotation.y + (key[1] === "n" ? 0.99 : 0),
       role: key[1],
+      color: key[0] === "w" ? "w" : "b",
     };
   }
   for (const color of "wb")
@@ -215,6 +215,7 @@ export async function createCourt(
       for (const [key, units] of army)
         for (const spare of units.slice(used.get(key) ?? 0))
           spare.root.setEnabled(false);
+      retinue.dress(actors, viewpoint.mode === "mortal");
     }
     if (
       last &&
@@ -229,6 +230,7 @@ export async function createCourt(
     } else settle();
   }
   canvas.addEventListener("click", (e) => {
+    if (exploring()) return;
     skip();
     camera.getViewMatrix(true);
     for (const { root } of actors.values()) {
@@ -264,7 +266,9 @@ export async function createCourt(
       else active.shot.frame(t);
       dirty = true;
     }
-    if (!sovereigns?.tick(now) && !dirty) return;
+    const ambient = sovereigns?.tick(now);
+    if (!ambient && !dirty) return;
+    if (viewpoint.mode === "mortal") retinue.idle(reduced.matches ? 0 : now);
     scene.render();
     dirty = !scene.isReady();
   });

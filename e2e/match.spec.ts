@@ -111,6 +111,14 @@ test("capture converges after a skip, speed change or full playback", async ({
     if (mode === "reduced" || mode === "Instant")
       expect(await skip.isVisible()).toBe(false);
     await expect(skip).toBeHidden({ timeout: 9000 });
+    // The UI settles synchronously, but the restored board is drawn on the
+    // next animation frame. Capture the first fully presented position.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
     const board = (
       await page.screenshot({
         clip: { x: 235, y: 113, width: 680, height: 511 },

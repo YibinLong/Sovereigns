@@ -2,6 +2,7 @@ import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import { makeHosts, prepareHosts } from "./hosts";
+import type { Perspective } from "./perspective";
 
 const vertexSource = `
 precision highp float;
@@ -82,8 +83,6 @@ export async function makeSovereigns(scene: Scene) {
     for (const part of [mask, court]) {
       part.material = cloth;
       part.rotationQuaternion = null;
-      part.rotation.y = (i ? Math.PI : 0) - 0.16;
-      part.position.set(5.45 * sign, 1.42, -22 * sign);
       part.isPickable = false;
     }
     return { mask, court, cloth };
@@ -94,7 +93,10 @@ export async function makeSovereigns(scene: Scene) {
   let activeIndex = -1;
   let lastFrame = -Infinity;
   return {
-    view(low: boolean, reverse: boolean) {
+    view(mode: Perspective, flip: boolean) {
+      const low = mode !== "general",
+        mortal = mode === "mortal";
+      const reverse = mortal ? !flip : flip;
       hosts?.view(low, reverse);
       const next = low ? Number(reverse) : -1;
       if (next !== activeIndex) {
@@ -103,6 +105,16 @@ export async function makeSovereigns(scene: Scene) {
       }
       activeIndex = next;
       gods.forEach(({ mask, court }, i) => {
+        const sign = i ? -1 : 1;
+        for (const part of [mask, court]) {
+          part.position.set(
+            mortal ? -0.75 : sign * 5.45,
+            mortal ? 4.66 : 1.42,
+            -22 * sign,
+          );
+          part.scaling.setAll(mortal ? 1.38 : 1);
+          part.rotation.y = (i ? Math.PI : 0) - (mortal ? 0.064 : 0.16);
+        }
         mask.setEnabled(i === activeIndex);
         court.setEnabled(i === activeIndex);
       });

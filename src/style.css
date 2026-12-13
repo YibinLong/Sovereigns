@@ -114,6 +114,27 @@ nav {
   font-size: 22px;
   padding: 3px 13px;
 }
+canvas[data-view="mortal"] {
+  cursor: grab;
+}
+canvas[data-view="mortal"]:active {
+  cursor: grabbing;
+}
+#guide {
+  position: fixed;
+  bottom: calc(4vh + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffebc4;
+  background: #0e1524de;
+  padding: 9px 16px;
+  font: 13px system-ui;
+  pointer-events: none;
+  margin: 0;
+  text-align: center;
+  width: max-content;
+  max-width: 90vw;
+}
 dialog {
   background: #131927;
   color: inherit;
@@ -365,5 +386,34 @@ button:disabled {
   header .match-actions button {
     font-size: 8px;
     padding: 5px 3px;
+  }
+}
+@media (max-width: 1160px) {
+  nav button {
+    padding: 12px 9px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+}
+@media (max-width: 985px) {
+  footer > div:first-child {
+    display: none;
+  }
+  footer .playback {
+    position: static;
+    transform: none;
+  }
+  footer {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 570px) {
+  footer {
+    flex-direction: column-reverse;
+    gap: 6px;
+    bottom: 1vh;
+  }
+  #guide {
+    bottom: calc(1vh + 99px);
   }
 }

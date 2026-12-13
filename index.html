@@ -47,12 +47,26 @@
         >
       </div>
       <nav aria-label="Perspective">
-        <button aria-pressed="true" id="general">General</button
+        <button
+          aria-pressed="true"
+          id="general"
+          title="Drag to orbit · Select General to reset"
+        >
+          General</button
         ><button aria-pressed="false" id="throne">Throne</button
+        ><button
+          aria-pressed="false"
+          id="mortal"
+          title="Explore from the ranks"
+        >
+          Mortal</button
         ><button id="flip" aria-label="Flip board" title="Flip board">↻</button>
       </nav>
     </footer>
     <p id="notice" role="alert" hidden></p>
+    <p id="guide" role="status" hidden>
+      Drag to look · Arrow keys to move · Esc to play
+    </p>
     <dialog id="mixer" aria-labelledby="mix-title">
       <h2 id="mix-title">Sound</h2>
       <label>Music <input id="music" type="range" value="45" /></label>

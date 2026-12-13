@@ -14,6 +14,7 @@ export type Actor = {
   body: TransformNode;
   base: TransformNode;
   role: string;
+  color: "w" | "b";
   yaw: number;
 };
 export function rest(unit: Actor) {

@@ -24,7 +24,11 @@ Three repetitions and 100 reversible half-moves make the current position claima
 
 ## Play and verify
 
-Run `npm run dev` and open the printed address. Click a piece, then a highlighted destination. General is the high angle, Throne is the low angle, and the circular arrow flips the board. Both players share the same screen.
+Run `npm run dev` and open the printed address. Click a piece, then a highlighted destination. Both players share the same screen. The circular arrow flips the board.
+
+- **General** starts at a tactical angle. Drag sideways to orbit or down to approach an overhead view. Click General again to recenter.
+- **Throne** faces the opposing Sovereign and includes the reserves. The board remains playable.
+- **Mortal** faces your own Sovereign from among the ranks. Drag to look around and use the arrow keys to step between squares. This is an exploration view. Board clicks cannot play moves. Press Escape to resume play or select a perspective. A new move from the log or a remote opponent returns the camera to General.
 
 Run `npm run build` followed by `npm run e2e` for a production smoke test using installed Chrome on Windows. The Playwright server uses port 4197.
 
@@ -80,4 +84,4 @@ Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev` with
 
 ## Throne reserves
 
-Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. Entering Throne for the first time downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.
+Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. First entry into Throne or Mortal downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.
