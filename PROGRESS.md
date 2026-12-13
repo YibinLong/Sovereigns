@@ -108,3 +108,9 @@ Passed type checks, lint, 46 unit tests, production build and 22 Chrome tests. R
 Stationary Throne frames reuse the board shadow map. Every dirty frame and all Mortal frames still update it. At 1280 by 720 the opening Throne scene went from 358 to 185 draw calls per stationary rendered frame across twelve samples. Reviewed paired screenshots. Keep the cache invalidation rule in sync with any new moving shadow casters.
 
 MotionScale tracks consecutive active frames only. Escaping or completing a shot restores the full canvas before the final pose. The profile tool samples actual WebGL calls, buffer sizes and callback intervals. Verified type checks, lint, 49 unit tests, build and 23 Chrome tests including a controlled slowdown, skip and immediate mouse move. A saturated RTX 3070 still showed multi-hundred-millisecond stalls at 1200 by 675. Reducing pixels does not guarantee recovery under external GPU contention. Further work should include sustained idle-GPU measurements and more varied close combat.
+
+## Bishop ward
+
+Epic and Classic bishop captures use a rose window facing the incoming piece. Each of the 120 panes has a center encoded in vertex red and green and a deterministic spin seed in blue. One shader handles assembly, breakage and descent. Blitz uses the previous inscription. The horse leaves room for the ward and briefly recoils at impact. Keep the impact cue aligned with the beat in timing.ts.
+
+Reviewed Nxf5 and Nxf4 from the README. Reduced the radius and adjusted the angle after seeing the window cover the bishop. Chrome scheduled both glass and clash at the same audio time and cancelled the pending glass cue on skip. Passed type checks, lint, 51 unit tests, build and 23 Chrome tests. The ward is shared across attackers. Other encounters still need more individual reactions, particularly the rook and royal guard.

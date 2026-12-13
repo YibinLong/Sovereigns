@@ -27,6 +27,7 @@ export type Sound =
   | "march"
   | "hoof"
   | "clash"
+  | "glass"
   | "gust"
   | "check"
   | "crown"
@@ -50,6 +51,8 @@ export function cues(e: Accepted, mode: Pace): Cue[] {
   }
   if (e.rookMove) add(when * 0.48, "march", 0.72);
   add(when, e.capture ? "clash" : "march");
+  if (duration > 0.48 && e.capture?.piece.type === "b")
+    add(when, "glass", 0.78);
   const ascent = e.move.promotion ? ascensionMs[mode] / 1000 : 0;
   const end = duration + ascent;
   if (e.move.promotion) {
