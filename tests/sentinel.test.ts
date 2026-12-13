@@ -16,6 +16,7 @@ function actor(scene: Scene, role: string, color: "w" | "b"): Actor {
     role,
     color,
     yaw: color === "w" ? 0 : Math.PI,
+    height: 1,
     root: part("root"),
     base: part("base"),
     body: part("body"),

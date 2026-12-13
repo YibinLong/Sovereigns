@@ -253,11 +253,128 @@ def mantle(width, hem, depth):
     loft(cloth,[(hem,width,.082,y),(hem+.07,width*.97,.084,y+.012),
                 (.46+dz,.164,.071,-.091),(.542+dz,.152,.054,-.079)],count=32,folds=.117)
     loft(trim,[(hem+.013,width*1.01,.086,y),(hem+.032,width,.086,y+.004)],count=32,folds=.117)
+    # Map embroidery to the actual pleat edges. One unit across equals
+    # one facet, and t runs from the hem border to the shoulder blades.
+    def stitch(u,t):
+        j=int(u//1)
+        def point(i):
+            a=i*pi/16
+            r=1+.117*cos(8*a)
+            w=width*.97*(1-t)+.164*t
+            d=.084*(1-t)+.071*t
+            return Vector((w*r*sin(a),(y+.012)*(1-t)-.091*t-d*r*cos(a)-.008,
+                           (hem+.07)*(1-t)+(.46+dz)*t))
+        return point(j).lerp(point(j+1),u-j)
+
+    def thread(a,b,thickness=.0055):
+        dx=(b[0]-a[0])*.037
+        dy=(b[1]-a[1])*(.39+dz-hem)
+        size=(dx*dx+dy*dy)**.5
+        du=-dy*thickness/(size*.037)
+        dt=dx*thickness/(size*(.39+dz-hem))
+        steps=1+int(abs(b[0]-a[0])*4)
+        rows=[]
+        for i in range(steps+1):
+            t=i/steps
+            u=a[0]*(1-t)+b[0]*t
+            v=a[1]*(1-t)+b[1]*t
+            rows.append([stitch(u+du,v+dt),stitch(u-du,v-dt)])
+        panel(trim,rows)
+
+    if role=='q':
+        for i in range(8):
+            a=i*pi/4
+            thread((0,.55),(2.23*sin(a),.55+.285*cos(a)),.009)
+    elif role=='k':
+        thread((0,.19),(0,.9),.011)
+        thread((-1.86,.64),(1.86,.64),.011)
+    elif role=='r':
+        for i in (-2,0,2):
+            thread((i,.39),(i,.72),.014)
+        thread((-2.2,.39),(2.2,.39),.011)
+    else:
+        for s in (-1,1):
+            thread((0,.81),(s*1.78,.54),.008)
+            if role=='b':
+                thread((s*1.78,.54),(0,.21),.008)
+            if role=='n':
+                thread((0,.54),(s*1.78,.27),.008)
+    if role in 'qk':
+        for s in (-1,1):
+            thread((s*4,.02),(s*4,.96),.007)
+            thread((s*3.5,.02),(s*3.5,.91),.0035)
+            for i in range(5):
+                thread((s*3.48,.12+i*.16),(s*4,.19+i*.16),.005)
+
+
+def panel(mat,rows):
+    # Curved ribbons share vertices along their edges. Each row runs
+    # across the ornament, from one side of the raised ridge to the other.
+    previous=None
+    for row in rows:
+        current=[mesh.verts.new(v) for v in row]
+        if previous:
+            for i in range(1,len(current)):
+                f=mesh.faces.new((previous[i-1],previous[i],current[i],current[i-1]))
+                f.material_index=mat
+                f.smooth=True
+        previous=current
+
+
+def portrait():
+    # Shade the eye recess with a dark continuous lining between the
+    # brow and the scalloped lower mask. Local heights follow the torso.
+    loft(armor,[(.539+dz,.063,.073,0),(.608+dz,.095,.098,0),
+                (.664+dz,.101,.099,-.004),(.704+dz,.089,.089,-.004),
+                (.74+dz,.052,.056,0)],count=20)
+    loft(iron,[(.609+dz,.092,.114,.014),(.644+dz,.103,.127,.013),
+               (.673+dz,.099,.11,.014)],count=20)
+    # Build front to back across the temples. Profiles differ on the
+    # three ceremonial ranks but keep the heads within the same footprint.
+    royal=role in 'qk'
+    def arc(i,r):
+        a=i*pi/16
+        return r*sin(a),cos(a)
+    for band,material in enumerate([armor,trim,trim]):
+        rows=[]
+        for i in range(-8,9):
+            x,c=arc(i,.104)
+            u=abs(i)/8
+            lip=.62+.029*u+.015*cos(i*pi/4)
+            brow=.656+.021*u+.004*cos(i*pi/3)
+            keel=.019*max(0,1-abs(i)/3)
+            if band==0:
+                row=[(x*.62,.114*c+.006+keel,.539+.041*u),
+                     (x*.89,.127*c+.008+keel,.588+.018*u),
+                     (x,.134*c+.011,lip)]
+            elif band==1:
+                row=[(x,.135*c+.012,lip-.005),(x,.135*c+.012,lip+.002)]
+            else:
+                row=[(x,.135*c+.012,brow),(x,.136*c+.013,brow+.009),
+                     (x,.112*c+.008,.696)]
+            rows.append([(a,b,z+dz) for a,b,z in row])
+        panel(material,rows)
     for s in (-1,1):
-        tip = (0,-.189-depth*.5,(.46+dz+hem)*.5)
-        middle = (s*.064,-.17-depth*.22,.46+dz-(.46+dz-hem)*.24)
-        rod(trim,(0,-.174,.456+dz),middle,.013)
-        rod(trim,middle,tip,.013)
+        # Temple roundels and a pair of swept cheek flutes.
+        rod(trim,(s*.094,.018,.638+dz),(s*.111,.018,.638+dz),.041,.034,10)
+        rod(cloth,(s*.111,.018,.638+dz),(s*.114,.018,.638+dz),.025,.021,8)
+        rod(trim,(s*.114,.018,.638+dz),(s*.117,.018,.638+dz),.009,.007,6)
+        for i in ((1,3,5) if royal else (2,4)):
+            x,c=arc(i,.104)
+            rod(trim,(s*x,.135*c+.012,.624+dz),
+                (s*x*.69,.115*c+.013,.554+.004*i+dz),.0038,.0018,5)
+        if royal or role=='b':
+            for i in range(4 if role=='q' else 2):
+                tip=(s*(.119+.013*i),-.094-.018*i,.641+.046*i+dz)
+                a=(s*.103,-.004,.605+.015*i+dz)
+                rod(trim,a,tip,.021,.002,5)
+                rod(armor,(s*.108,-.013,.605+.015*i+dz),
+                    (tip[0]+s*.003,tip[1]+.014,tip[2]-.014),.014,.002,5)
+    # A faceted brow jewel and tapered central gold seam.
+    rod(trim,(0,.15,.674+dz),(0,.148,.58+dz),.014,.002,6)
+    rod(trim,(0,.137,.687+dz),(0,.158,.687+dz),.027,.019,4)
+    rod(cloth,(0,.158,.687+dz),(0,.17,.687+dz),.016,.005,4)
+    part(trim,0,0,.696,.211,.225,.021,16)
 
 
 def shoulder(s, heavy=False):
@@ -270,9 +387,19 @@ def shoulder(s, heavy=False):
             for j in (-1,1):
                 solid(armor,(x*1.28+.081*i,.11*j,z+.137),(.085,.088,.093),bevel=.009)
     else:
-        loft(armor,[(z-.055,.089,.113,0),(z+.006,.094,.116,0),
-                    (z+.058,.068,.079,0),(z+.074,.023,.04,0)],x)
-        solid(trim,(x,0,z-.048),(.192,.238,.026),12)
+        loft(armor,[(z-.071,.078,.097,0),(z-.036,.092,.111,0),
+                    (z+.006,.098,.119,0),(z+.058,.068,.079,0),
+                    (z+.077,.023,.04,0)],x,16)
+        for y,w,d in [(-.055,.089,.107),(-.022,.098,.119),(.004,.103,.125)]:
+            loft(trim,[(z+y-.006,w,d,0),(z+y+.006,w*.97,d*.97,0)],x,16)
+        # Radial gold ribs catch the sun on the domed shoulder.
+        for j in range(8 if role in 'kq' else 4):
+            a=j*pi/(4 if role in 'kq' else 2)
+            rows=[]
+            for h,w,d,t in [(.008,.1,.121,.085),(.058,.071,.082,.052),(.078,.024,.041,.12)]:
+                rows.append([(x+w*cos(a+b),d*sin(a+b),z+h) for b in (-t,t)])
+            panel(trim,rows)
+        solid(trim,(x,0,z+.079),(.05,.078,.015),8,.68)
     rod(armor,(x,0,z-.04),(s*.203,.028,z-.142),.062,.046)
     rod(trim,(s*.203,.028,z-.142),(s*.218,.114,z-.103),.048,.043)
 
@@ -291,22 +418,51 @@ def regalia():
         for i in range(8):
             a=i*pi/4
             rod(trim,(.124*cos(a),.124*sin(a),z+.073),(.023*cos(a),.023*sin(a),z+.154),.022,.015)
-        solid(trim,(0,0,z+.064),(.279,.279,.048),16)
+        loft(trim,[(z+.021,.115,.115,0),(z+.036,.137,.137,0),
+                   (z+.082,.137,.137,0),(z+.094,.125,.125,0)],count=24)
+        for i in range(12):
+            a=i*pi/6
+            def stud(r):
+                return (r*cos(a),r*sin(a),z+.06)
+            rod(trim,stud(.134),stud(.144),.029,.024,4)
+            rod(cloth,stud(.144),stud(.152),.018,.009,4)
         solid(trim,(0,0,z+.221),(.046,.046,.193))
         solid(trim,(0,0,z+.247),(.17,.046,.046))
     elif role=='q':
+        # Repeating lancet arches frame suspended enamel lozenges.
+        loft(cloth,[(z,.092,.092,0),(z+.082,.079,.079,0),(z+.128,.033,.033,0)])
+        loft(trim,[(z-.012,.104,.104,0),(z+.018,.113,.113,0),
+                   (z+.044,.122,.122,0)],count=20)
         for i in range(10):
-            a=i*pi/5
-            r=.196 if i%2==0 else .167
-            rod(trim,(.084*cos(a),.084*sin(a),z-.012),
-                (r*cos(a),r*sin(a),z+.233-.089*(i%2)),.044,.005)
-        rod(cloth,(0,0,z),(0,0,z+.147),.078,.019)
+            a=pi/2+i*pi/5
+            h=.231 if i%2==0 else .141
+            def jewel(r,b,t):
+                return (r*cos(a+b),r*sin(a+b),z+t)
+            peak=jewel(.19,0,h)
+            for s in (-1,1):
+                corner=jewel(.144,.191*s,h*.48)
+                rod(trim,jewel(.105,s*.265,.016),corner,.014,.011,5)
+                rod(trim,corner,peak,.011,.004,5)
+            rod(trim,jewel(.139,0,h*.51),peak,.019,.002,6)
+            rod(cloth,jewel(.132,0,h*.32),jewel(.153,0,h*.53),.004,.018,5)
+            rod(cloth,jewel(.153,0,h*.53),jewel(.164,0,h*.74),.018,.002,5)
     elif role in 'pn':
-        # A swept crest, low on infantry and tall on cavalry.
+        # Comb the plume from the brow to the nape with a long split
+        # tail for the rider. The tips curve down as they leave the fan.
         length=.16 if role=='n' else .077
-        for i in range(6):
-            a=.45-i*.34
-            rod(cloth,(0,.047*sin(a),z-.013),(0,length*sin(a)*1.26,z+length*cos(a)),.019,.027)
+        loft(trim,[(z+.009,.027,.079,-.009),(z+.038,.021,.061,-.009)])
+        for i in range(11):
+            a=.62-i*.201
+            rows=[]
+            for j in range(6):
+                t=j/5
+                w=.02*(1+.28*sin(t*pi))*(.34 if j==5 else 1)
+                d=.008+.012*t
+                y=.044*sin(a)+length*(.98*sin(a)*t-.36*t*t)
+                h=z+.013+length*(cos(a)*t-.09*t*t)
+                rows.append([(w*cos(b),y+d*cos(a)*sin(b),h-d*sin(a)*sin(b))
+                             for b in [k*pi/3 for k in range(7)]])
+            panel(cloth,rows)
 
 
 def standard():
@@ -464,17 +620,7 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             part(trim,0,.137,.483,.066,.024,.121,4,.1)
         if role!='p':
             shoulder(-1,role=='r')
-        loft(armor,[(.538+dz,.068,.084,.016),(.627+dz,.099,.115,.012),
-                    (.695+dz,.094,.098,0),(.736+dz,.049,.058,0)])
-        part(iron,0,.085,.646,.172,.099,.041,10)
-        for s in (-1,1):
-            rod(trim,(s*.008,.138,.661+dz),(s*.088,.089,.676+dz),.01,.006)
-            rod(armor,(s*.071,.087,.645+dz),(s*.044,.099,.574+dz),.031,.024)
-            rod(trim,(s*.062,.112,.641+dz),(s*.033,.121,.576+dz),.005)
-            for i in range(3):
-                part(trim,s*.16,.104,.493+i*.016,.014,.018,.012,6)
-        part(trim,0,.132,.628,.016,.022,.091)
-        part(trim,0,0,.696,.209,.225,.029,12)
+        portrait()
         regalia()
         if role=='r':
             shoulder(1,True)
@@ -502,7 +648,7 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             emblem(-.117,.231,.389,.087,.019)
             for s in (-1,1):
                 for i in range(4):
-                    part(trim,-.117+s*(.074+.012*i),.215,.354+i*.055,.014,.018,.014,6)
+                    solid(trim,(-.117+s*(.074+.012*i),.215,.321+i*.055),(.014,.018,.014),6)
         if role=='r':
             finish(side+role+'Guard',root,(0,0,.676))
         elif role=='p':

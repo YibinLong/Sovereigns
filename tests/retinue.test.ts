@@ -30,10 +30,34 @@ function actor(
     role,
     color,
     yaw: color === "w" ? 0 : Math.PI,
+    height: 1.48,
     base: new TransformNode("base", scene),
     body: new TransformNode("body", scene),
   };
 }
+
+test("both courts have matching silhouettes with the royal standard above the crown", async () => {
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    await ImportMeshAsync(
+      new Uint8Array(readFileSync("public/court.glb")),
+      scene,
+      { pluginExtension: ".glb" },
+    );
+    const top = (name: string) =>
+      scene.getTransformNodeByName(name)!.getHierarchyBoundingVectors().max.y;
+    for (const role of "pnbrqk") {
+      expect(top("w" + role)).toBeGreaterThan(0.8);
+      expect(top("w" + role)).toBeCloseTo(top("b" + role), 4);
+    }
+    expect(top("wk")).toBeGreaterThan(top("wq"));
+    expect(top("wn")).toBeGreaterThan(top("wp"));
+  } finally {
+    engine.dispose();
+  }
+});
 
 test("the exported court reuses royal guards after an interrupted battle", async () => {
   const engine = new NullEngine();
@@ -98,10 +122,15 @@ test("the knight at f6 clears the queen close-up and returns on skip", () => {
       ["f6" as const, knight],
     ]);
     const fx = effects(scene);
-    for (const directed of [true, false]) {
+    for (const [directed, height, obstructs] of [
+      [true, 1.48, true],
+      [false, 1.48, false],
+      [true, 0.35, false],
+    ] as const) {
+      knight.height = height;
       const take = direct(event, actors, camera, fx, "Epic", { directed });
       take.frame(0.42);
-      expect(knight.root.position.y < -1.5).toBe(directed);
+      expect(knight.root.position.y < -1.5).toBe(obstructs);
       take.frame(1);
       expect(knight.root.position.y).toBe(0);
       take.frame(0.45);
