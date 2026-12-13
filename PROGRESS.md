@@ -146,3 +146,9 @@ Checked both seats at 1600 × 900 and Veil at 1024 × 768. The 1920 × 1080 RTX 
 Five terraced settlements, two vaulted bridges and four spillways share the reserve mesh. The winding channel uses procedural reflections, shallow mist and stylized shadows. The geometry adds 79,047 vertices to the worker output and uses the existing ambient clock. The far sky and mountains remain painted. The river turns out of sight beyond the last crossing. Water motion is shaded on fixed surfaces.
 
 Reviewed both seats and a 21:9 viewport. Extended the outer cliff foundations to remove a visible floating edge. The local RTX 3070 profile at 1080p measured 213 draws on settled Throne frames and 412 median during both captures, with a 7 ms p95 callback interval. Type checks, lint, 64 unit tests, production build and 25 Chrome tests passed. The new tests check channel continuity, deck crossings, triangle area and clearance from the board.
+
+## Champion regalia
+
+Rebuilt public/court.glb in Blender 4.5.17. The new export is 5,639,516 bytes. The 12 champion models have sculpted mask panels, enamel details, raised shoulder trim and role-specific mantle embroidery. Inspected the two ranks in grayscale, the Mortal camera and Epic pawn, cavalry and queen captures. The court measures each template once so foreground clearance accounts for the royal standard and plumes. The height is a rest-pose bound. Animated off-axis limbs can still overlap the camera in crowded positions.
+
+The Throne-to-General comparison recorded one differing blue channel at one pixel on three runs. The test now permits a total absolute error of one across the whole RGBA crop and saves larger mismatches to the Playwright output directory. All five repeats passed. Capture and promotion comparisons remain byte-exact.

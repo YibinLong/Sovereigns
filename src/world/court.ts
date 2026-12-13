@@ -155,6 +155,7 @@ export async function createCourt(
   });
   const ceremony = verdict(scene, camera);
   const army = new Map<string, Actor[]>();
+  const heights = new Map<string, number>();
   const actors = new Map<Square, Actor>();
   const retinue = makeRetinue(scene, shadows);
   view("general", false);
@@ -225,6 +226,7 @@ export async function createCourt(
       base,
       // Turn the mounts in profile so the rider never masks the horse.
       yaw: instance.rotation.y + (key[1] === "n" ? 0.99 : 0),
+      height: heights.get(key)!,
       role: key[1],
       color: key[0] === "w" ? "w" : "b",
     };
@@ -232,7 +234,10 @@ export async function createCourt(
   for (const color of "wb")
     for (const role of "prnbqk") {
       const key = color + role;
-      scene.getTransformNodeByName(key)!.setEnabled(false);
+      const template = scene.getTransformNodeByName(key)!;
+      // Measure the complete rest pose once, before the rig is reparented.
+      heights.set(key, template.getHierarchyBoundingVectors().max.y);
+      template.setEnabled(false);
       army.set(key, []);
     }
   const highlight = new StandardMaterial("Gold", scene);

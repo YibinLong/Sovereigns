@@ -34,6 +34,7 @@ test("bishop ward forms once, breaks, and clears on skip or subdued effects", ()
       role,
       color,
       yaw: 0,
+      height: 1,
       root: new TransformNode("root", scene),
       base: new TransformNode("base", scene),
       body: new TransformNode("body", scene),

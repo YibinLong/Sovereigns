@@ -23,6 +23,7 @@ export type Actor = {
   role: string;
   color: "w" | "b";
   yaw: number;
+  height: number;
 };
 export function rest(unit: Actor) {
   unit.root.rotation.set(0, unit.yaw, 0);
@@ -107,8 +108,7 @@ export function direct(
       const offset = actor.root.position.subtract(impact);
       const along = Vector3.Dot(offset, normal);
       const depth = (offset.z * normal.x - offset.x * normal.z) * side * sign;
-      const height =
-        actor.role === "n" ? 1.52 : actor.role === "p" ? 0.87 : 1.21;
+      const height = actor.height + 0.04;
       if (
         along > -1.43 &&
         along < 0.55 &&
@@ -118,9 +118,9 @@ export function direct(
         foreground.push({ actor, height: actor.root.position.y });
     }
   function clearSightline(focus: number) {
-    const sink = 1.62 * ease((focus - 0.52) / 0.4);
+    const sink = ease((focus - 0.52) / 0.4);
     for (const { actor, height } of foreground)
-      actor.root.position.y = height - sink;
+      actor.root.position.y = height - (actor.height + 0.1) * sink;
   }
   return {
     duration,

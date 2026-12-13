@@ -89,6 +89,7 @@ for (const role of ["p", "q", "b"]) {
           role,
           color,
           yaw: 0,
+          height: 1,
         });
         const intercept = role === "p";
         const game = new Match(
@@ -156,6 +157,7 @@ test("camera and flash choices are independent of attack timing and motion", () 
       role: "q",
       color: "w",
       yaw: 0,
+      height: 1,
     };
     const victim: Actor = {
       ...unit,
@@ -208,6 +210,7 @@ test("skipping a cavalry charge resets the camera, leg joints and base", () => {
       base: new TransformNode("base", scene),
       role,
       yaw: 0.99,
+      height: 1.48,
       color: "w",
     });
     const rider = actor("n");
@@ -297,6 +300,7 @@ test("castling displaces both actors and clears the king path", () => {
       base: new TransformNode("base", scene),
       role: "k",
       yaw: 0,
+      height: 1,
       color: "w",
     });
     const game = new Match("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");

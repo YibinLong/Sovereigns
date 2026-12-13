@@ -130,3 +130,7 @@ Choose a queen, rook, bishop or knight when your pawn reaches the last rank. Esc
 In Throne, look under the sun for two arched crossings, moving water and a waterfall below the central settlement. Flip the board and check the cliff bases on both edges. In Mortal, turn toward the river and walk between files to check parallax. Reduced motion freezes the water along with the flock.
 
 The formation worker calls buildValley in src/world/valley.ts. The fourth corner repeats the first by reference for a triangular cap. Negative UV x tags in hosts.ts select rock (-3), masonry (-4), windows (-5), river (-6) and cascades (-7). The vertex shader turns these vertices with the seated player. Keep bridge shadows in the river shader aligned with the two deck depths when editing the channel.
+
+## Champion details
+
+Inspect Mortal view from both seats for the raised brow jewels, folded cheek panels and ribbed shoulders. In General view the back of each mantle identifies the role. A pawn wears a single chevron, a knight two, a bishop a diamond, a rook battlements, a queen an eight-pointed star and a king a cross. In tools/build_scene.py the embroidery follows the 32-sided pleated loft. Update stitch() alongside the mantle ring dimensions or fold spacing. The Epic camera reads the full standing height of each template before setting up its joints.
