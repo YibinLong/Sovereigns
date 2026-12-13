@@ -113,6 +113,8 @@ Pass `--throne` to tools/profile.mjs to include the distant armies during captur
 
 A red and gold seal marks the checked king. Brackets mark every attacker. The king turns toward one of them. Epic plays a short surrender after checkmate or resignation. Classic and Blitz keep the camera on the board for the bow. Both kings acknowledge a draw. Use Skip or Escape to settle immediately. Instant and reduced motion go directly to the final position.
 
+For a capture followed by surrender, play `e4 e5 Bc4 Nc6 Qh5 Nf6`, switch to Epic with camera movement enabled and play `Qxf7#`. The queen travels with four guards. The knight at f6 briefly clears the camera's view, then returns. After the capture, the losing king's guard kneels in sequence. Play `f3 e5 g4 Qh4#` from a new game to watch the other army surrender. The guards share a pool with Mortal view and cannot be selected or affect chess rules.
+
 To see both endings, set Epic and enter moves through Match log. Try `f3 e5 g4 Qh4#` for a Veil victory or `e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#` for Dawn. Enter one move at a time. The log can interrupt the previous animation.
 
 ## Promotion

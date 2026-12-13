@@ -128,9 +128,9 @@ export function verdict(scene: Scene, camera: FreeCamera) {
     camera.position.set(
       x - sign * 0.48,
       0.64 - 0.23 * approach,
-      z - sign * (1.97 - 0.21 * approach),
+      z - sign * (2.18 - 0.19 * approach),
     );
-    camera.setTarget(new Vector3(x - sign * 0.48, 0.69 - 0.12 * approach, z));
+    camera.setTarget(new Vector3(x - sign * 0.48, 0.645 - 0.12 * approach, z));
     if (!flashes) return;
     motes.forEach((m, i) => {
       const a = i * 2.39996 + 0.44 * t;

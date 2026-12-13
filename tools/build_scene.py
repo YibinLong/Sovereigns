@@ -331,6 +331,35 @@ def emblem(x,y,z,r,d):
             rod(trim,(x+r*sin(a),y,z+r*cos(a)),(x+r*sin(b),y,z+r*cos(b)),d*.56,None,5)
 
 
+def court_dress(width):
+    # Brocade over the greaves. Trace the pleats for both borders so gold
+    # stays on the cloth through the full turn of a royal audience.
+    w=width
+    loft(cloth,[(.151,w,w*.86,0),(.207,w*.988,w*.85,0),
+                (.388,w*.797,w*.692,0),(.36+dz,.121,.099,0)],count=48,folds=.062)
+    for h,depth in [(.157,.019),(.193,.007)]:
+        loft(trim,[(h,w*1.009,w*.87,0),(h+depth,w*1.004,w*.867,0)],count=48,folds=.062)
+    for i in range(16):
+        a=i*pi/8
+        r=w*(1.07 if not i%2 else .943)
+        x,y=r*sin(a),r*cos(a)*.86
+        # Two stitched facets per diamond rather than capped solids.
+        dx,dy=.013*cos(a),-.013*sin(a)
+        bottom=mesh.verts.new((x,y,.201))
+        tip=mesh.verts.new((x*.94,y*.94,.259))
+        mid=mesh.verts.new((x*1.015,y*1.015,.226))
+        for s in (-1,1):
+            corner=mesh.verts.new((x+.002*sin(a)+s*dx,y+.002*cos(a)+s*dy,.226))
+            verts=[bottom,mid,tip,corner]
+            mesh.faces.new(verts if s>0 else verts[::-1]).material_index=trim
+    for s in (-1,1):
+        a=(s*.047,.096,.35+dz)
+        b=(s*.068,w*.64,.351)
+        c=(s*.082,w*.798,.178)
+        rod(trim,a,b,.006)
+        rod(trim,b,c,.006)
+
+
 def escort(acolyte):
     # A separate instanced model at human scale for the near camera.
     name=side+('Acolyte' if acolyte else 'Escort')
@@ -338,12 +367,17 @@ def escort(acolyte):
     bpy.context.collection.objects.link(root)
     for s in (-1,1):
         x=s*.032
-        rod(iron,(x,.012*s,.019),(x*.61,0,.154),.015,.023)
-        solid(armor,(x,.012*s,.094),(.038,.044,.065),8,.95)
-        solid(iron,(x,.016+.012*s,.016),(.041,.075,.031),8,.82)
+        limb=name+('Left' if s<0 else 'Right')
+        rod(iron,(x,0,.083),(x*.8,0,.162),.017,.023)
+        finish(limb+'Thigh',root,(x,0,.154))
+        rod(armor,(x,0,.024),(x,0,.09),.013,.022)
+        solid(armor,(x,.006,.087),(.041,.045,.039),8,.95)
+        solid(iron,(x,.016,.016),(.041,.075,.031),8,.82)
+        finish(limb+'Shin',root,(x,0,.087))
     hem=.019 if acolyte else .113
     loft(cloth,[(hem,.072,.058,-.008),(.171,.052,.046,0),(.229,.033,.035,0)],count=24,folds=.093)
     solid(trim,(0,-.008,hem+.006),(.149,.121,.009),16)
+    finish(name+'Body',root)
     loft(armor,[(.174,.046,.037,0),(.234,.064,.047,.004),(.263,.037,.031,0)],count=10)
     solid(trim,(0,0,.187),(.106,.097,.014),10)
     loft(cloth,[(.062,.079,.036,-.072),(.197,.057,.027,-.039),(.254,.062,.02,-.026)],count=16,folds=.138)
@@ -363,10 +397,14 @@ def escort(acolyte):
         for s in (-1,1):
             rod(armor,(s*.029,.025,.293),(s*.02,.026,.258),.013,.009)
         rod(cloth,(0,0,.335),(0,-.038,.369),.009,.016)
+        finish(name+'Torso',root,(0,0,.18))
         loft(trim,[(.067,.012,.01,.076),(.117,.063,.016,.076),(.213,.068,.017,.076)],count=8)
         loft(cloth,[(.082,.009,.008,.085),(.123,.055,.012,.085),(.204,.058,.013,.085)],count=8)
-        solid(trim,(0,.097,.159),(.028,.014,.051),4)
-    finish(name+'Body',root)
+        emblem(0,.102,.159,.035,.007)
+    if acolyte:
+        finish(name+'Torso',root,(0,0,.18))
+    else:
+        finish(name+'Guard',root,(0,.076,.182))
 
 
 # Champions face +Y. Build each at the origin for instancing in either formation.
@@ -400,11 +438,11 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         else:
             for s in (-1,1):
                 x=s*.082
-                rod(armor,(x,.006,.105),(x*.8,0,.326+dz),.056,.082)
-                solid(armor,(x,.041,.114),(.125,.184,.067),8,.88)
+                rod(iron,(x,.006,.105),(x*.44,0,.326+dz),.048,.051)
+                loft(iron,[(.094,.054,.081,.027),(.114,.056,.089,.027),
+                           (.14,.048,.074,.021),(.164,.039,.049,0)],x,10)
             w=dict(b=.165,q=.215,k=.183)[role]
-            loft(cloth,[(.153,w,w*.86,0),(.205,w*.985,w*.84,0),(.36+dz,.104,.09,0)],count=24,folds=.1)
-            loft(trim,[(.161,w*1.01,w*.87,0),(.181,w,w*.865,0)],count=24,folds=.1)
+            court_dress(w)
             if role=='k':
                 finish(side+role+'Body',root)
             mantle(dict(b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
@@ -413,7 +451,17 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         loft(armor,[(.308+dz,width,.095,0),(.38+dz,width*.91,.098,0),
                     (.499+dz,width*1.31,.132,.012),(.562+dz,width*.88,.078,.003)])
         part(trim,0,0,.349,width*2.1,.218,.041,12)
-        part(trim,0,.137,.483,.066,.024,.121,4,.1)
+        if role in 'qk':
+            for s in (-1,1):
+                rod(trim,(s*.136,.075,.546+dz),(s*.078,.141,.497+dz),.015,.01)
+                rod(trim,(s*.078,.141,.497+dz),(0,.156,.451+dz),.01)
+                for j in range(4):
+                    part(trim,s*(.024+.027*j),.153-.008*j,.458+j*.017,.019,.019,.042,6,.67)
+            rod(trim,(0,.131,.455+dz),(0,.161,.455+dz),.053,.048,12)
+            rod(cloth,(0,.161,.455+dz),(0,.165,.455+dz),.041,.04,12)
+            emblem(0,.17,.455+dz,.035,.009)
+        else:
+            part(trim,0,.137,.483,.066,.024,.121,4,.1)
         if role!='p':
             shoulder(-1,role=='r')
         loft(armor,[(.538+dz,.068,.084,.016),(.627+dz,.099,.115,.012),

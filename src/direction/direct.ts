@@ -98,6 +98,30 @@ export function direct(
   const aim = focusPoint.subtract(normal.scale(0.34));
   const knight = unit.role === "n";
   const magic = unit.role === "q" || unit.role === "b";
+  // The close camera looks across the line of travel. Only the portion of
+  // the foreground below its sightline to the two champions can occlude them.
+  const foreground: { actor: Actor; height: number }[] = [];
+  if (directed && combat)
+    for (const actor of actors.values()) {
+      if (actor === unit || actor === victim) continue;
+      const offset = actor.root.position.subtract(impact);
+      const along = Vector3.Dot(offset, normal);
+      const depth = (offset.z * normal.x - offset.x * normal.z) * side * sign;
+      const height =
+        actor.role === "n" ? 1.52 : actor.role === "p" ? 0.87 : 1.21;
+      if (
+        along > -1.43 &&
+        along < 0.55 &&
+        depth > 0.25 &&
+        (depth * close.y) / 3.25 < height
+      )
+        foreground.push({ actor, height: actor.root.position.y });
+    }
+  function clearSightline(focus: number) {
+    const sink = 1.62 * ease((focus - 0.52) / 0.4);
+    for (const { actor, height } of foreground)
+      actor.root.position.y = height - sink;
+  }
   return {
     duration,
     frame(t: number) {
@@ -305,6 +329,7 @@ export function direct(
         if (unit.arm) unit.arm.rotation.x = 0.26 * screen;
       }
       if (directed && combat) {
+        clearSightline(focus);
         // Hold both combatants in frame while the mount clears the intervening rank.
         const follow = knight
           ? unit.root.position.subtract(impact).scale(0.46 * leap)
@@ -321,6 +346,7 @@ export function direct(
       }
     },
     reset() {
+      clearSightline(0);
       fx.clear();
       camera.position.copyFrom(home);
       camera.setTarget(target);
