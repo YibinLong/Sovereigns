@@ -10,9 +10,11 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { Accepted } from "../core/match";
 import { coordinates } from "../world/grid";
 import { radiance } from "./radiance";
+import { roseWard } from "./ward";
 
 export function effects(scene: Scene) {
   const magic = radiance(scene);
+  const ward = roseWard(scene);
   const gold = new StandardMaterial("Embers", scene);
   gold.disableLighting = true;
   gold.emissiveColor = new Color3(1, 0.77, 0.33);
@@ -52,6 +54,7 @@ export function effects(scene: Scene) {
   }
   function clear() {
     magic.clear();
+    ward.clear();
     burst(Vector3.Zero(), 0);
   }
   clear();
@@ -84,5 +87,5 @@ export function effects(scene: Scene) {
       fissures.set(square, mark);
     }
   }
-  return { burst, clear, scars, magic };
+  return { burst, clear, scars, magic, ward };
 }

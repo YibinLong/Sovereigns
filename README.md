@@ -41,6 +41,8 @@ The original distant valley matte in public/valley.png was generated with OpenAI
 
 For a cavalry close-up, play `Nf3 e5` and set Epic before `Nxe5`. Look for folded forelegs in flight, a nod on landing and a short trot into the captured square. Repeat and skip in midair to check the resting pose. The Blender exporter stores each pivot relative to the piece root. Keep the ForeL, ForeR, HindL and HindR order in `src/world/court.ts` when parenting each Lower joint to its matching upper leg.
 
+To see the bishop's stained-glass ward, play `Nf3 d6 Nd4 Bf5`, select Epic, then play `Nxf5`. Try `d3 Nf6 Bf4 Nd5 a3 Nxf4` from a fresh game for Dawn's gold glass. Classic shortens the sequence. Blitz keeps the simpler glint. Disabling flashes hides the panes and the effects volume controls the glass sound.
+
 For an infantry close-up, play `e4 d5` and set Epic before `exd5`. The defender should lift the shield and brace before contact. Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev --infantry` to measure an en passant interception followed by captures from both sides. The pawn solver in `src/direction/infantry.ts` assumes two equal leg segments of 0.12 tile each. Keep the hip, knee and ankle pivots in `tools/build_scene.py` aligned with those dimensions.
 
 In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Dawn overlooks domed sanctuaries and Veil overlooks spires. In the Mask and Court meshes, RGB carries pigment and zero vertex alpha identifies cloth for the shader. Keep the depth pass to prevent the back of the mantle from showing through the mist.

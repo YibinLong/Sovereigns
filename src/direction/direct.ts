@@ -201,12 +201,30 @@ export function direct(
       }
       if (victim) {
         const ward = victim.role === "b" || victim.role === "q";
+        const glass = victim.role === "b" && !fast;
         const spell = magic || ward;
         const force = unit.role === "q" ? 1 : unit.role === "b" ? 0.5 : 0;
         if (spell) {
           const rise = ease((t - 0.055) / 0.27);
           const decay = 1 - ease(flare / 0.8);
-          if (flashes)
+          if (glass && knight) {
+            // Give the horse room to land, recoil and gather for the final stride.
+            const resistance =
+              0.17 * rise * (1 - ease(flare / 0.65)) +
+              0.075 * Math.sin(Math.PI * ease(flare / 0.37));
+            unit.root.position.subtractInPlace(normal.scale(resistance));
+          }
+          if (flashes && glass)
+            fx.ward.show(
+              impact,
+              normal,
+              yaw + 0.5 * side * sign,
+              victim.color,
+              rise,
+              flare,
+              strike,
+            );
+          if (flashes && (!glass || magic))
             fx.magic.show(
               impact,
               magic ? unit.color : victim.color,
@@ -228,6 +246,10 @@ export function direct(
         victim.root.position.y = lift - 0.23 * fall;
         victim.root.scaling.setAll(1 - ease((fall - 0.35) / 0.65));
         victim.base.setEnabled(fall === 0 && lift < 0.01);
+        if (glass) {
+          victim.base.setEnabled(t < 0.055);
+          victim.body.position.y = -0.087 * ease((t - 0.055) / 0.14);
+        }
         if (victim.infantry)
           infantryPose(
             victim,
@@ -239,8 +261,15 @@ export function direct(
             fall,
             true,
           );
-        if (victim.arm) victim.arm.rotation.x = -0.52 * windUp;
-        if (flashes) fx.burst(impact, flare);
+        if (victim.arm) {
+          if (glass) {
+            const brace = ease((t - 0.06) / 0.25) * (1 - fall);
+            victim.arm.rotation.x = -0.29 * brace + 0.54 * fall;
+            victim.arm.position.z = -0.095 * brace;
+            victim.body.rotation.x = -0.09 * brace + 0.23 * fall;
+          } else victim.arm.rotation.x = -0.52 * windUp;
+        }
+        if (flashes && !glass) fx.burst(impact, flare);
       }
       if (rook && rookMove) {
         const r = ease((t - 0.11) / 0.89);
