@@ -6,6 +6,7 @@ import { installLog, label } from "./journal";
 import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
 import { createCourt } from "./world/court";
+import { views, type Perspective } from "./world/perspective";
 import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {
@@ -46,9 +47,13 @@ async function boot() {
   });
   canvas.addEventListener("interrupted", audio.cancel);
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") court.skip();
+    if (event.key !== "Escape" || document.querySelector("dialog[open]"))
+      return;
+    if (perspective === "mortal") show("general");
+    else court.skip();
   });
   function render(animate = false) {
+    if (animate && perspective === "mortal") show("general");
     status.value = label(match.result, match);
     const notice = document.querySelector<HTMLElement>("#notice")!;
     const message = remote?.notice ?? session.notice;
@@ -149,22 +154,24 @@ async function boot() {
       render();
     }
   };
-  let flip = false,
-    throne = false;
-  for (const id of ["flip", "general", "throne"]) {
-    const button = document.querySelector<HTMLButtonElement>("#" + id)!;
-    button.onclick = () => {
-      if (id === "flip") flip = !flip;
-      else throne = id === "throne";
+  let flip = false;
+  let perspective: Perspective = "general";
+  function show(next: Perspective) {
+    perspective = next;
+    for (const id of views)
       document
-        .querySelector("#general")!
-        .setAttribute("aria-pressed", String(!throne));
-      document
-        .querySelector("#throne")!
-        .setAttribute("aria-pressed", String(throne));
-      court.view(throne, flip);
-    };
+        .querySelector("#" + id)!
+        .setAttribute("aria-pressed", String(id === next));
+    document.querySelector<HTMLElement>("#guide")!.hidden = next !== "mortal";
+    court.view(next, flip);
   }
+  for (const id of views)
+    document.querySelector<HTMLButtonElement>("#" + id)!.onclick = () =>
+      show(id);
+  document.querySelector<HTMLButtonElement>("#flip")!.onclick = () => {
+    flip = !flip;
+    show(perspective);
+  };
   const challenge = document.querySelector<HTMLButtonElement>("#challenge")!;
   const invitation = document.querySelector<HTMLDialogElement>("#invitation")!;
   const link = document.querySelector<HTMLInputElement>("#link")!;
@@ -208,7 +215,7 @@ async function boot() {
       match = remote.game;
       if (first) {
         flip = state?.seat === "b";
-        court.view(throne, flip);
+        show(perspective);
       }
       render(animate);
       first = false;

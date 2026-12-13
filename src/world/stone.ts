@@ -1,6 +1,7 @@
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import type { Scene } from "@babylonjs/core/scene";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 
 // A single projected stone map covers the whole terrace, including the bevels.
 export function weatherStone(scene: Scene) {
@@ -44,5 +45,33 @@ export function weatherStone(scene: Scene) {
   for (const name of ["Limestone", "Slate"]) {
     const material = scene.getMaterialByName(name);
     if (material instanceof PBRMaterial) material.albedoTexture = tex;
+  }
+  // The champions share a small grain map. Their local UVs keep the
+  // mottling attached to their armor while they turn or rise into a jump.
+  const wear = new DynamicTexture("Burnished grain", 256, scene, true);
+  wear.wrapU = wear.wrapV = Texture.WRAP_ADDRESSMODE;
+  const surface = wear.getContext();
+  const grain = new ImageData(256, 256);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const stain = field(x / 23, y / 23) * 42 + field(x / 5, y / 5) * 27;
+      const scratch = Math.sin(
+        y * 1.3 + x * 0.17 + field(x / 28, y / 12) * 0.43,
+      );
+      const color = 177 + stain + random() * 28 + (scratch > 0.98 ? 19 : 0);
+      grain.data.set([color, color - 2, color - 4, 255], (y * 256 + x) * 4);
+    }
+  surface.putImageData(grain, 0, 0);
+  wear.update(false);
+  for (const name of [
+    "Orichalcum",
+    "Ivory",
+    "Iron",
+    "Silver",
+    "Ultramarine",
+    "Oxblood",
+  ]) {
+    const material = scene.getMaterialByName(name);
+    if (material instanceof PBRMaterial) material.albedoTexture = wear;
   }
 }

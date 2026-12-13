@@ -40,8 +40,15 @@ test("one-use link, two perspectives, reload and checkmate", async ({
   await guest.click("#journal");
   await expect(guest.locator("#entry")).toBeHidden();
   await guest.keyboard.press("Escape");
+  await guest.click("#mortal");
+  await expect(guest.locator("#guide")).toBeVisible();
   await order(host, "f3");
   await expect(guest.locator("output")).toHaveText("Veil to move");
+  await expect(guest.locator("#general")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(guest.locator("#guide")).toBeHidden();
   await guest.reload();
   await expect(guest.locator("output")).toHaveText("Veil to move", {
     timeout: 15000,

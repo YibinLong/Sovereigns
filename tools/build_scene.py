@@ -2,7 +2,8 @@
 import bpy
 import bmesh
 from math import pi, sin, cos
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from pathlib import Path
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -233,11 +234,62 @@ def standard():
     part(cloth,.34,.113,.847,.191,.029,.319,0)
     part(trim,.34,.113,.712,.194,.034,.022,0)
     for s in (-1,1):
-        part(trim,.34,.113,.851+s*.042,.086,.042,.096,4,.02 if s==1 else 1)
+        emblem(.34,.113+.016*s,.851+dz,.067,.016)
+
+
+def emblem(x,y,z,r,d):
+    # Raised sun of Dawn and hollow eclipse of Veil.
+    for i in range(12):
+        a=i*pi/6
+        b=a+pi/6
+        if side=='w':
+            rod(trim,(x,y,z),(x+r*sin(a),y,z+r*cos(a)),d,.002,5)
+        else:
+            rod(trim,(x+r*sin(a),y,z+r*cos(a)),(x+r*sin(b),y,z+r*cos(b)),d*.56,None,5)
+
+
+def escort(acolyte):
+    # A separate instanced model at human scale for the near camera.
+    name=side+('Acolyte' if acolyte else 'Escort')
+    root=bpy.data.objects.new(name,None)
+    bpy.context.collection.objects.link(root)
+    for s in (-1,1):
+        x=s*.032
+        rod(iron,(x,.012*s,.019),(x*.61,0,.154),.015,.023)
+        solid(armor,(x,.012*s,.094),(.038,.044,.065),8,.95)
+        solid(iron,(x,.016+.012*s,.016),(.041,.075,.031),8,.82)
+    hem=.019 if acolyte else .113
+    loft(cloth,[(hem,.072,.058,-.008),(.171,.052,.046,0),(.229,.033,.035,0)],count=24,folds=.093)
+    solid(trim,(0,-.008,hem+.006),(.149,.121,.009),16)
+    loft(armor,[(.174,.046,.037,0),(.234,.064,.047,.004),(.263,.037,.031,0)],count=10)
+    solid(trim,(0,0,.187),(.106,.097,.014),10)
+    loft(cloth,[(.062,.079,.036,-.072),(.197,.057,.027,-.039),(.254,.062,.02,-.026)],count=16,folds=.138)
+    for s in (-1,1):
+        rod(armor,(s*.064,.0,.241),(s*.078,.024,.171),.024,.016)
+        rod(trim,(s*.078,.024,.171),(s*.023,.064,.221),.016,.013)
+        loft(armor,[(.219,.033,.041,0),(.25,.031,.037,0),(.267,.014,.022,0)],s*.059,8)
+        solid(trim,(s*.059,0,.223),(.068,.084,.009),8)
+    loft(iron,[(.256,.018,.026,.012),(.289,.033,.038,.007),(.316,.026,.029,0)],count=10)
+    if acolyte:
+        loft(cloth,[(.233,.064,.039,-.017),(.306,.046,.039,-.012),(.364,.009,.012,-.034)])
+        solid(trim,(0,.057,.238),(.039,.032,.039),8,.27)
+    else:
+        loft(armor,[(.292,.039,.048,.006),(.313,.035,.042,0),(.341,.01,.016,0)],count=10)
+        solid(trim,(0,.007,.296),(.084,.096,.008),12)
+        solid(trim,(0,.047,.281),(.007,.008,.037))
+        for s in (-1,1):
+            rod(armor,(s*.029,.025,.293),(s*.02,.026,.258),.013,.009)
+        rod(cloth,(0,0,.335),(0,-.038,.369),.009,.016)
+        loft(trim,[(.067,.012,.01,.076),(.117,.063,.016,.076),(.213,.068,.017,.076)],count=8)
+        loft(cloth,[(.082,.009,.008,.085),(.123,.055,.012,.085),(.204,.058,.013,.085)],count=8)
+        solid(trim,(0,.097,.159),(.028,.014,.051),4)
+    finish(name+'Body',root)
 
 
 # Champions face +Y. Build each at the origin for instancing in either formation.
 for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
+    escort(False)
+    escort(True)
     for role in 'prnbqk':
         root=bpy.data.objects.new(side+role,None)
         bpy.context.collection.objects.link(root)
@@ -263,7 +315,7 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
                 solid(armor,(x,.041,.114),(.125,.184,.067),8,.88)
             w=dict(p=.132,r=.231,b=.165,q=.215,k=.183)[role]
             loft(cloth,[(.153,w,w*.86,0),(.205,w*.985,w*.84,0),(.36+dz,.104,.09,0)],count=24,folds=.1)
-            solid(trim,(0,0,.175),(w*2.1,w*1.77,.024),16)
+            loft(trim,[(.161,w*1.01,w*.87,0),(.181,w,w*.865,0)],count=24,folds=.1)
             mantle(dict(p=.146,r=.217,b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
 
         width=.207 if role=='r' else .118
@@ -275,7 +327,13 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         loft(armor,[(.538+dz,.068,.084,.016),(.627+dz,.099,.115,.012),
                     (.695+dz,.094,.098,0),(.736+dz,.049,.058,0)])
         part(iron,0,.085,.646,.172,.099,.041,10)
-        part(trim,0,.126,.628,.023,.028,.107)
+        for s in (-1,1):
+            rod(trim,(s*.008,.138,.661+dz),(s*.088,.089,.676+dz),.01,.006)
+            rod(armor,(s*.071,.087,.645+dz),(s*.044,.099,.574+dz),.031,.024)
+            rod(trim,(s*.062,.112,.641+dz),(s*.033,.121,.576+dz),.005)
+            for i in range(3):
+                part(trim,s*.16,.104,.493+i*.016,.014,.018,.012,6)
+        part(trim,0,.132,.628,.016,.022,.091)
         part(trim,0,0,.696,.209,.225,.029,12)
         regalia()
         if role=='r':
@@ -286,7 +344,10 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         elif role=='p':
             loft(trim,[(.193,.059,.019,.176),(.363,.165,.039,.176),(.543,.158,.038,.176)],-.117)
             loft(cloth,[(.222,.043,.015,.191),(.362,.145,.037,.191),(.519,.138,.036,.191)],-.117)
-            part(trim,-.117,.227,.389,.104,.038,.167,6,.18)
+            emblem(-.117,.231,.389,.087,.019)
+            for s in (-1,1):
+                for i in range(4):
+                    part(trim,-.117+s*(.074+.012*i),.215,.354+i*.055,.014,.018,.014,6)
         finish(side+role+'Body',root)
         if role=='r':
             continue
@@ -312,6 +373,48 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             part(armor,.218,.127,.549,.115,.115,.128,10,.27)
         finish(side+role+'Arm',root,(.165,0,.51+dz))
 mesh.free()
+
+# Bake soft contact shade into the vertices, using the entire assembled
+# character (including articulated parts) as the occluder. The resulting
+# colors remain local to each piece as it moves between squares.
+def patina(root):
+    children=list(root.children)
+    points=[]
+    faces=[]
+    for obj in children:
+        start=len(points)
+        points.extend(v.co+obj.location for v in obj.data.vertices)
+        faces.extend(tuple(start+i for i in p.vertices) for p in obj.data.polygons)
+    tree=BVHTree.FromPolygons(points,faces)
+    radius=.128 if len(children)>1 else .063
+    directions=[]
+    for i in range(40):
+        z=(i+.5)/20-1
+        r=(1-z*z)**.5
+        directions.append(Vector((r*cos(i*2.39996),r*sin(i*2.39996),z)))
+    for obj in children:
+        data=obj.data
+        shade=data.color_attributes.new(name='Patina',type='BYTE_COLOR',domain='POINT')
+        for v in data.vertices:
+            origin=v.co+obj.location+v.normal*.001
+            occlusion=0
+            for direction in directions:
+                weight=direction.dot(v.normal)
+                if weight<=0:
+                    continue
+                distance=tree.ray_cast(origin,direction,radius)[3]
+                if distance is not None:
+                    occlusion+=weight*(1-distance/radius)
+            brightness=max(.17,1-.088*occlusion)
+            shade.data[v.index].color=(brightness,brightness,brightness,1)
+        layer=data.uv_layers.new(name='Local')
+        for loop in data.loops:
+            x,y,z=data.vertices[loop.vertex_index].co
+            layer.data[loop.index].uv=(x*2.5+y*1.4,z*2.5+y*.72)
+
+for root in bpy.context.scene.objects:
+    if root.type=='EMPTY':
+        patina(root)
 target=Path(__file__).resolve().parents[1]/'public'/'court.glb'
-bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_yup=True,export_vertex_color='ACTIVE')
 print('Wrote',target,target.stat().st_size)

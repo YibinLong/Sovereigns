@@ -26,6 +26,7 @@ test("skipping a cavalry charge resets the camera, leg joints and base", () => {
       base: new TransformNode("base", scene),
       role,
       yaw: 0.99,
+      color: "w",
     });
     const rider = actor("n");
     const legs = Array.from(
@@ -89,6 +90,7 @@ test("castling displaces both actors and clears the king path", () => {
       base: new TransformNode("base", scene),
       role: "k",
       yaw: 0,
+      color: "w",
     });
     const game = new Match("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
     const move = game.play({ id: "1", from: "e1", to: "g1", expectedPly: 0 });
