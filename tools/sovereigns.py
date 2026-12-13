@@ -3,6 +3,9 @@ from math import sin, cos, pi, tau, exp
 from pathlib import Path
 from random import Random
 import bpy
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from throne import build_throne
 from mathutils import Vector
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -200,6 +203,7 @@ for name in ['Veil','Dawn']:
     mantle()
     finish(name+'Court')
 
+build_throne()
 target=Path(__file__).resolve().parents[1]/'public'/'sovereigns.glb'
 bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_vertex_color='ACTIVE',export_normals=True)
 print(target.stat().st_size)

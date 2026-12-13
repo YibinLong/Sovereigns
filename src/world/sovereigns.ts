@@ -2,6 +2,7 @@ import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import { makeHosts, prepareHosts } from "./hosts";
+import { makeThrone } from "./throne";
 import type { Perspective } from "./perspective";
 
 const vertexSource = `
@@ -72,6 +73,10 @@ export async function makeSovereigns(
     pluginExtension: ".glb",
   });
   const hosts = geometry && makeHosts(scene, geometry);
+  const throne = makeThrone(
+    scene,
+    meshes.find((m) => m.name === "Throne")!,
+  );
   const gods = ["Veil", "Dawn"].map((name, i) => {
     const sign = i ? -1 : 1;
     const mask = meshes.find((m) => m.name === name + "Mask")!;
@@ -110,6 +115,7 @@ export async function makeSovereigns(
       const low = mode !== "general",
         mortal = mode === "mortal";
       const reverse = mortal ? !flip : flip;
+      throne(mode === "throne", flip, 0);
       hosts?.view(low, reverse);
       const next = low ? Number(reverse) : -1;
       if (next !== activeIndex) {
@@ -136,6 +142,7 @@ export async function makeSovereigns(
         court.setEnabled(i === activeIndex);
       });
     },
+    throne,
     bless(color: "w" | "b", x: number, t: number) {
       if (!blessing) {
         this.view("mortal", color === "b");
