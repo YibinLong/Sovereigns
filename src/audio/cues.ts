@@ -1,5 +1,11 @@
 import type { Accepted } from "../core/match";
-import { impactFraction, timings, type Pace } from "../direction/timing";
+import {
+  ascensionMs,
+  revealAt,
+  impactFraction,
+  timings,
+  type Pace,
+} from "../direction/timing";
 
 export function dynamics(
   ply: number,
@@ -44,10 +50,15 @@ export function cues(e: Accepted, mode: Pace): Cue[] {
   }
   if (e.rookMove) add(when * 0.48, "march", 0.72);
   add(when, e.capture ? "clash" : "march");
-  if (e.move.promotion) add(duration * 0.76, "crown");
+  const ascent = e.move.promotion ? ascensionMs[mode] / 1000 : 0;
+  const end = duration + ascent;
+  if (e.move.promotion) {
+    if (ascent > 0.5) add(duration, "gust", 0.68);
+    add(duration + ascent * revealAt, "crown");
+  }
   if (e.result) {
-    if (mode === "Epic" && "winner" in e.result) add(duration, "rumble", 0.75);
-    add(duration + 0.12, "winner" in e.result ? "victory" : "truce");
-  } else if (e.check) add(when + 0.09, "check");
+    if (mode === "Epic" && "winner" in e.result) add(end, "rumble", 0.75);
+    add(end + 0.12, "winner" in e.result ? "victory" : "truce");
+  } else if (e.check) add((ascent ? end : when) + 0.09, "check");
   return sequence;
 }

@@ -9,8 +9,10 @@ import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Accepted } from "../core/match";
 import { coordinates } from "../world/grid";
+import { radiance } from "./radiance";
 
 export function effects(scene: Scene) {
+  const magic = radiance(scene);
   const gold = new StandardMaterial("Embers", scene);
   gold.disableLighting = true;
   gold.emissiveColor = new Color3(1, 0.77, 0.33);
@@ -49,6 +51,7 @@ export function effects(scene: Scene) {
     });
   }
   function clear() {
+    magic.clear();
     burst(Vector3.Zero(), 0);
   }
   clear();
@@ -81,5 +84,5 @@ export function effects(scene: Scene) {
       fissures.set(square, mark);
     }
   }
-  return { burst, clear, scars };
+  return { burst, clear, scars, magic };
 }

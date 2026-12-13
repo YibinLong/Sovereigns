@@ -5,6 +5,14 @@ export const timings = {
   Instant: { move: 0, capture: 0 },
 };
 export type Pace = keyof typeof timings;
+// Keep the reveal and its musical downbeat on the same clock.
+export const ascensionMs: Record<Pace, number> = {
+  Epic: 3100,
+  Classic: 850,
+  Blitz: 170,
+  Instant: 0,
+};
+export const revealAt = 0.46;
 export function pace(value: string | null): Pace {
   return value && Object.hasOwn(timings, value) ? (value as Pace) : "Classic";
 }
@@ -14,6 +22,7 @@ export function ease(t: number) {
   return a * a * (3 - 2 * a);
 }
 export const impactFraction = (mode: Pace) => (mode === "Blitz" ? 0.36 : 0.49);
+export const contactGap = 0.79;
 export function beat(t: number, mode: Pace, combat: boolean, distance: number) {
   if (!combat)
     return {
@@ -26,7 +35,7 @@ export function beat(t: number, mode: Pace, combat: boolean, distance: number) {
     };
   const fast = mode === "Blitz";
   const impact = impactFraction(mode);
-  const standOff = Math.min(0.79 / Math.max(1, distance), 0.79);
+  const standOff = contactGap / Math.max(1, distance);
   const charge = fast ? ease(t / 0.42) : ease((t - 0.075) / 0.39);
   const advance =
     charge * (1 - standOff) +

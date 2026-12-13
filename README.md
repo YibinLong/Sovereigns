@@ -91,3 +91,7 @@ Pass `--throne` to tools/profile.mjs to include the distant armies during captur
 A red and gold seal marks the checked king. Brackets mark every attacker. The king turns toward one of them. Epic plays a short surrender after checkmate or resignation. Classic and Blitz keep the camera on the board for the bow. Both kings acknowledge a draw. Use Skip or Escape to settle immediately. Instant and reduced motion go directly to the final position.
 
 To see both endings, set Epic and enter moves through Match log. Try `f3 e5 g4 Qh4#` for a Veil victory or `e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#` for Dawn. Enter one move at a time. The log can interrupt the previous animation.
+
+## Promotion
+
+Choose a queen, rook, bishop or knight when your pawn reaches the last rank. Escape dismisses the chooser without moving. To see both Sovereigns grant a promotion, play `a4 h5 a5 h4 a6 h3 axb7 hxg2` in a new match, switch to Epic, then enter `b7a8q` and `g2h1n` separately in Match log. Wait for each scene to finish.
