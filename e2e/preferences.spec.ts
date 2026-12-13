@@ -1,3 +1,4 @@
+import { settledBoard } from "./settled";
 import { test, expect } from "@playwright/test";
 
 test("shared-screen turns change orientation on skip, reload and instant play", async ({
@@ -16,7 +17,7 @@ test("shared-screen turns change orientation on skip, reload and instant play", 
   await page.click("#skip");
   const board = () =>
     page.screenshot({ clip: { x: 270, y: 125, width: 620, height: 480 } });
-  const veil = await board();
+  const veil = await settledBoard(page);
   await page.reload();
   await expect(turn).toHaveText("Veil to move", { timeout: 15000 });
   await expect.poll(async () => veil.equals(await board())).toBe(true);

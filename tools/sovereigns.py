@@ -11,15 +11,15 @@ from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 vertices, faces, colors = [], [], []
 
-def skin(rows, color, closed=True):
+def skin(rows, color, closed=True, fabric=False):
     start = len(vertices)
     width = len(rows[0])
     for j,row in enumerate(rows):
         for i,(x,y,z) in enumerate(row):
             vertices.append((x,y,z))
             rgb = color(i,j) if callable(color) else color
-            fog = min(.88, .025 + .75 * max(0, -z/6)**1.6)
-            colors.append([a*(1-fog)+b*fog for a,b in zip(rgb, (.21,.19,.24))]+[1])
+            fog = min(.56, .009 + .48 * max(0, -z/6)**2)
+            colors.append([a*(1-fog)+b*fog for a,b in zip(rgb, (.14,.13,.18))]+[0 if fabric else 1])
             if j and (closed or i<width-1):
                 a = start + j*width+i
                 b = start + j*width+(i+1)%width
@@ -69,8 +69,8 @@ def visage():
     # Sculpt the bridge, orbital hollows, cheeks, mouth and chin in one continuous mask.
     rows=[]
     for z,w,d,y in [
-        (.12,.02,.01,-.72),(.2,.26,.29,-.62),(.29,.41,.47,-.47),
-        (.4,.54,.58,-.34),(.53,.65,.71,-.22),(.6,.69,.75,-.18),
+        (.12,.12,.12,-.72),(.17,.29,.34,-.62),(.26,.39,.51,-.47),
+        (.38,.48,.61,-.34),(.53,.58,.71,-.22),(.6,.61,.75,-.18),
         (.66,.71,.78,-.15),(.73,.74,.83,-.1),(.81,.77,.82,-.08),
         (.87,.8,.84,-.04),(.93,.83,.87,-.02),(1.07,.86,.93,0),
         (1.22,.87,.91,0),(1.33,.88,.91,0),(1.44,.89,.97,0),
@@ -80,18 +80,30 @@ def visage():
             if f<-.25:
                 g=lambda xc,zc,wx,wz: exp(-((abs(x)-xc)/wx)**2-((z-zc)/wz)**2)
                 f+=.115*g(.39,1.26,.29,.17)-.095*g(.52,1.07,.24,.15)
-                f-=.36*g(0,.94,.119,.46)+.1*g(.14,.888,.086,.061)
+                bridge=.48 if z>.94 else .094
+                f-=.30*g(0,.94,.135,bridge)+.115*g(.14,.888,.086,.061)
                 f-=.092*g(.08,.658,.16,.032)+.1*g(0,.53,.23,.05)
                 f+=.05*g(0,.6,.31,.038)
+                f-=.082*g(.36,1.44,.29,.085)
             row.append((x,f,z))
         rows.append(row)
-    skin(rows,lambda i,j:tint(face,.29 if j>=12 and not dawn else 1))
+    def planes(i,j):
+        x,y,z=rows[j][i]
+        brow=exp(-((abs(x)-.36)/.32)**2-((z-1.25)/.153)**2)
+        occlusion=1-.69*brow
+        occlusion*=max(.19,1-.68*(abs(x)/.85)**3)
+        occlusion*=max(.12,1-max(z-1.,0)*(.75 if dawn else 1.62))
+        return tint(face,occlusion)
+    skin(rows,planes)
     for s in [-1,1]:
-        orb(shadow,s*.38,-.816,1.268,.232,.084,.071)
-        orb(glow,s*.365,-.91,1.256,.084,.03,.036)
-        rod(trim,(s*.145,-.98,1.36),(s*.715,-.66,1.5),.047,.009)
-        rod(trim,(s*.57,-.79,1.21),(s*.465,-.83,.685),.022,0)
-        rod(shadow,(0,-.948,.6),(s*.245,-.901,.59),.019,.001)
+        # Tapered lids with a point of sunlight inside the hollow.
+        rod(shadow,(s*.175,-.877,1.246),(s*.355,-.84,1.27),.008,.049)
+        rod(shadow,(s*.355,-.84,1.27),(s*.595,-.725,1.308),.049,.003)
+        orb(glow,s*.345,-.893,1.264,.037,.022,.032)
+        rod(tint(trim,.5),(s*.145,-.98,1.39),(s*.655,-.77,1.48),.023,.003)
+        rod(trim,(s*.55,-.822,1.21),(s*.49,-.885,.735),.009,0)
+        rod(tint(face,.12),(0,-.932,.6),(s*.196,-.907,.61),.015,.004)
+        rod(shadow,(s*.066,-1.041,.843),(s*.156,-1.019,.857),.016,.004)
     if dawn:
         # A sunburst diadem that descends over the brow.
         for i in range(-5,6):
@@ -110,9 +122,9 @@ def visage():
                     orb(glow,*Vector(a).lerp(Vector(b),t),.018,.019,.022,6)
     # Pleated front edges follow the brow and fall to either side of the neck.
     rows=[]
-    for z,w,d,gap in [(-1.82,2.55,1.86,1.14),(-.78,2,1.65,.95),
-                      (.04,1.47,1.48,.82),(.91,1.26,1.37,.82),
-                      (1.32,1.19,1.29,.73),(1.55,1.16,1.27,.41),
+    for z,w,d,gap in [(-2.45,3.44,3.28,.83),(-1.72,2.66,2.57,.76),
+                      (-.78,1.88,2.15,.63),(.04,1.47,1.48,.51),(.91,1.26,1.37,.53),
+                      (1.32,1.19,1.29,.4),(1.55,1.16,1.27,.22),
                       (1.64,1.13,1.255,0),(1.94,1.09,1.14,0),
                       (2.27,.85,.92,0),(2.55,.02,.02,0)]:
         row=[]
@@ -121,7 +133,7 @@ def visage():
             fold=1+.047*sin(i*1.35+.13*z)+.034*cos(i*.54)
             row.append((w*sin(t)*fold,-d*cos(t)*fold,z))
         rows.append(row)
-    skin(rows,lambda i,j:trim if i in [1,111] else tint(robe,.76+.23*sin(i*1.35)),False)
+    skin(rows,lambda i,j:trim if i in [1,111] else tint(robe,.52+.41*sin(i*1.35)),False,True)
     for edge in [0,-1]:
         for a,b in zip(rows,rows[1:]):
             rod(trim,a[edge],b[edge],.021,.024)
@@ -138,63 +150,151 @@ def regalia():
         loft(trim,[(0,0,h,r,r),(0,0,h+.05,r+.013,r+.013)])
     for i in range(32):
         a=i*tau/32
-        h=(.39 if dawn else 1.51)*(1+.45*cos(a*8)+.32*cos(a*5))
+        h=(.39 if dawn else 1.26)*(1+.45*cos(a*8)+.32*cos(a*5))
         pt=lambda t:(sin(a)*(1.31+.18*t),-cos(a)*(1.31+.18*t),1.72+t)
         rod(trim,pt(-.12),pt(h),.087,0,5)
         if not dawn:
-            rod(shadow,pt(0),pt(h*.77),.113,.024,6)
+            rod(shadow,pt(0),pt(h*.71),.096,.031,6)
+            rod(trim,pt(h*.69),pt(h*.73),.092,.09,6)
+            if i%3==0:
+                orb(glow,*pt(h*.75),.028,.028,.045,6)
             orb(trim,*pt(.34),.099,.087,.046,8)
             if i%2==0:
                 rod(trim,pt(.17),pt(-.56 if i else -.69),.031,.001)
         elif i%4==0:
             orb(glow,*pt(.19),.064,.064,.076,8)
 
-def mantle():
+def sleeve(side):
+    # A high left wrist and a lower right one break the mountain silhouette.
+    x=4.32*side
+    z=-.61 if side<0 else -1.17
     rows=[]
-    for z,w,d in [(-12,11,4),(-6,9,3.7),(-4,7.31,3.52),(-3,6.1,3.2),
-                  (-1.96,5.87,3.1),(-1.26,5.44,2.8),(-.81,4.88,2.37),
-                  (-.41,4.1,1.95),(.07,2.78,1.38),(.23,1.38,1.02),(.31,.88,.7)]:
+    for j,(h,w,d,y) in enumerate([
+            (-8,4.2,3.2,-1.4),(-4.8,3.25,2.73,-1.57),(-3,2.41,2.21,-1.9),
+            (-2.2,2.03,1.88,-2.11),(-1.53,1.78,1.54,-2.14),
+            (-.98,1.55,1.38,-2.26),(-.63,1.33,1.14,-2.31),
+            (-.32,.99,.98,-2.41),(-.19,.61,.85,-2.47),(-.17,.02,.02,-2.48)]):
         row=[]
-        for i in range(192):
-            a=i*tau/192
-            pleat=1+.055*sin(25*a+.4*z)+.028*cos(47*a)
-            row.append((sin(a)*w*pleat,-cos(a)*d*pleat+.65,z-.58*cos(7*a)*min(1,abs(z)/4)))
+        for i in range(104):
+            a=i*tau/104
+            r=1+(.091*sin(13*a+h*.52)+.045*sin(27*a-h*.51)+.03*cos(a*42))*min(1,-h)
+            row.append((x+side*(w*sin(a)*r-.17*h),y-d*cos(a)*r,z+h+.16*sin(5*a+h)*min(1,-h)))
         rows.append(row)
-    skin(rows,lambda i,j:tint(robe,.74+.21*sin(i*25*tau/192)))
-    for s in [-1,1]:
-        for row in range(3):
-            path=[(s*t*3.6,-3.16+1.63*t*t+.105*row,-2.1+1.51*t**1.6+.16*row)
-                  for t in [i/32 for i in range(33)]]
-            for a,b in zip(path,path[1:]):
-                rod(trim,a,b,.026,.026,5)
-        orb(trim,s*3.57,-1.52,-.47,.4,.2,.38)
-        orb(robe,s*3.57,-1.69,-.47,.31,.1,.27)
-    # Enamel pendant with an inset star.
-    orb(trim,0,-3.21,-2.11,.39,.12,.51)
-    orb(shadow,0,-3.31,-2.11,.32,.085,.43)
-    for i in range(8):
-        a=i*tau/8
-        rod(trim,(0,-3.4,-2.11),(.28*sin(a),-3.4,-2.11+.39*cos(a)),.057,.001)
-    orb(glow,0,-3.43,-2.11,.075,.04,.075)
-    # A city at the foot of the throne provides a scale cue.
+    skin(rows,lambda i,j:tint(robe,.58+.34*sin(i*13*tau/104+j*.21)),fabric=True)
+
+    def tube(pigment,path):
+        # Local horizontal sections bend around the wrist, then down over the lip.
+        rows=[]
+        for j,(u,v,h,w,d) in enumerate(path):
+            a,b=path[max(j-1,0)],path[min(j+1,len(path)-1)]
+            along=Vector((0,b[1]-a[1],b[2]-a[2])).normalized()
+            n=Vector((0,along.z,-along.y))
+            row=[]
+            for k in range(12):
+                t=k*tau/12
+                p=Vector((x+side*(u+w*cos(t)),-2.47+v,z+h))+n*d*sin(t)
+                row.append(tuple(p))
+            rows.append(row if side>0 else row[::-1])
+        skin(rows,pigment)
+
+    marble=tint(face,.62 if dawn else .84)
+    tube(tint(robe,.53),[(.12,2.4,-1.03,.93,.81),(.65,1.41,-.67,.81,.64),
+                          (.71,.93,-.29,.68,.51),(.59,.68,-.135,.57,.46)])
+    tube(marble,[(.84,1.67,-.78,.52,.41),(.78,1.22,-.42,.43,.39),
+                 (.62,.76,-.11,.42,.36),(.43,.37,.011,.41,.32),
+                 (.21,.06,.024,.52,.32),(-.11,-.35,-.044,.61,.31),
+                 (-.16,-.61,-.13,.6,.266),(-.21,-.73,-.19,.47,.17)])
+    for v in [.29,.47,.56]:
+        u=.20+.57*v
+        tube(trim,[(u+.03,v+.05,0,.455,.347),(u,v,0,.473,.369),(u-.03,v-.05,0,.455,.34)])
+    for i in range(4):
+        u=-.65+i*.308
+        length=([.74,.98,.92,.63] if side<0 else [.95,1,.85,.71])[i]
+        w=.152-i*.009
+        path=[]
+        for v,h,r in [(-.49,-.119,.91),(-.67,-.16,1),(-.94,-.296,.86),
+                      (-1.08,-.47,.92),(-1.15,-.7,.79),(-1.18,-.87,.77),
+                      (-1.19,-1.13,.61),(-1.18,-1.19,.08)]:
+            curl=max(0,-h-.43)
+            lean=.85 if side<0 else .31
+            path.append((u+(v+.6)*lean-.13*curl,v+curl*curl*.32,h*length,w*r,w*r))
+        tube(marble,path)
+        if i==2:
+            tube(trim,[(u-.185*lean,-.785,-.209*length,.155,.15),(u-.26*lean,-.86,-.25*length,.155,.15)])
+    tube(marble,[(-.36,.13,-.05,.21,.22),(-.61,-.035,-.1,.196,.2),
+                 (-.84,-.19,-.19,.157,.17),(-1.02,-.41,-.42,.127,.14),
+                 (-1.03,-.45,-.48,.03,.04)])
+
+
+def sanctuary(rng,x,y,z,r):
+    # Tiny, lit windows and clustered roofs at the base of the cloth.
+    height=r*2.53
+    body=[(x,y,-9,r,r),(x,y,z,r,r),(x,y,z+.042,r*1.13,r*1.13)]
+    loft(stone,body,8 if dawn else 5)
+    if dawn:
+        levels=[(.03,1.14),(.23,1.07),(.41,.85),(.57,.46),(.69,.12),(.98,0)]
+    else:
+        levels=[(.01,1.14),(.15,.94),(.87,.12),(1.33,0)]
+    loft(tint(trim,.42) if dawn else tint(robe,.56),
+         [(x,y,z+h*height,w*r,w*r) for h,w in levels],8 if dawn else 5)
+    for k in range(3):
+        if rng.random()>.28:
+            rod(glow,(x,y-r,z-.19*k-.06),(x,y-r,z-.19*k-.16),.019,.018,4)
+
+
+def mantle():
     rng=Random(14)
-    for i in range(138):
-        x=rng.uniform(-8,8)
-        z=-2.53-.08*x*x+rng.uniform(-1.25,.51)+.28*cos(2.42*x)
-        y=-3.65-rng.random()*1.35
-        r=rng.uniform(.048,.26)
-        loft(stone,[(x,y,-12,r,r),(x,y,z,r,r),(x,y,z+.055,r*1.15,r*1.15),
-                    (x,y,z+r*3.1,0,0)],6)
-        for k in range(3):
-            if rng.random()>.34:
-                rod(glow,(x,y-r,z-.22*k-.06),(x,y-r,z-.22*k-.16),.02,.019,4)
+    # A broad hood flowing over the shoulders and narrowing into the valley.
+    rows=[]
+    for z,w,d in [(-10,12,4),(-5,10,3.85),(-3.5,8.3,3.6),(-2.7,7,3.02),
+                  (-2.2,5.56,2.72),(-1.79,5.12,2.47),(-1.34,4.8,2.18),
+                  (-.97,4.43,1.98),(-.64,3.75,1.77),(-.38,2.95,1.55),
+                  (-.11,2.13,1.15),(.17,1.72,.75),(.42,1.09,.65)]:
+        row=[]
+        for i in range(208):
+            a=i*tau/208
+            pleat=1+.068*sin(19*a+.81*z)+.05*cos(36*a+.53*z)+.024*cos(73*a-z*.7)
+            fall=.72*max(0,cos(a))**4*max(0,1+z*.33)
+            row.append((sin(a)*w*pleat,-cos(a)*d*pleat+.21,z-fall-.28*cos(7*a+.53*z)*min(1,abs(z))))
+        rows.append(row)
+    skin(rows,lambda i,j:tint(robe,.59+.33*sin(i*19*tau/208+j*.23)),fabric=True)
+    loft(tint(face,.33),[(0,0,-.8,.98,.92),(0,0,-.16,.64,.75),
+                         (0,0,.36,.57,.67),(0,0,.61,.59,.64)])
+    # Folds suspended between shoulder clasps, with an embroidered hem.
+    rows=[]
+    for j in range(31):
+        t=j/30
+        row=[]
+        for i in range(81):
+            u=(i-40)/40
+            r=1-u*u
+            hem=.14*sin(25*t+3*u+u*u*4)+.057*sin(47*t+3*u*u)+.036*sin(27*u+8*t)
+            row.append((u*(3.16-.85*t),-1.1-r*(2.18-1.71*t+hem)-.11*u,
+                        -.55-r*(1.64-1.57*t+hem*.51)+.11*u))
+        rows.append(row)
+    skin(rows,lambda i,j:trim if j in (1,3) else tint(robe,.36+.29*sin(25*j/30+3*(i-40)/40)),False,True)
+    for s in [-1,1]:
+        sleeve(s)
+    orb(trim,0,-3.35,-2.04,.24,.12,.37)
+    orb(shadow,0,-3.44,-2.04,.18,.085,.29)
+    rod(glow,(0,-3.53,-2.23),(0,-3.53,-1.9),.018,.013)
+    for i in range(175):
+        x=rng.uniform(-10,10)
+        y=-4.1-rng.random()*1.35
+        z=-3.68-.019*x*x+rng.uniform(-.77,.48)+.26*cos(1.53*x)+.34*sin(x*3)
+        sanctuary(rng,x,y,z,rng.uniform(.047,.214))
+    for center in [-4.85,4.73]:
+        for i in range(-5,6):
+            sanctuary(rng,center+i*.166,-4.14-abs(i)*.055,-2.61-.16*abs(i)-(.32 if center>0 else 0),
+                      .21 if i==0 else .098)
+
 
 shadow=(.009,.007,.02)
 glow=(3,1.44,.42)
 for name in ['Veil','Dawn']:
     dawn=name=='Dawn'
     trim=(.94,.53,.14) if dawn else (.32,.32,.42)
-    robe=(.79,.64,.49) if dawn else (.032,.027,.065)
+    robe=(.54,.45,.38) if dawn else (.018,.019,.044)
     face=(.71,.445,.21) if dawn else (.115,.101,.157)
     stone=(.33,.226,.18) if dawn else (.075,.069,.102)
     visage()

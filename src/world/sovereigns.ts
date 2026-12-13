@@ -15,8 +15,10 @@ uniform mat4 world;
 varying vec3 tint;
 varying vec3 local;
 varying vec3 norm;
+varying float cloth;
 void main(){
  tint=color.rgb;
+ cloth=1.-color.a;
  local=position;
  norm=mat3(world)*normal;
  gl_Position=worldViewProjection*vec4(position,1.);
@@ -26,26 +28,61 @@ precision highp float;
 varying vec3 tint;
 varying vec3 local;
 varying vec3 norm;
+varying float cloth;
 uniform float side;
 uniform float clock;
 uniform float eclipse;
+float hash(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*.1031);
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p), u=fract(p);
+ u=u*u*(3.-2.*u);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),
+            mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y);
+}
+float weather(vec2 p){
+ mat2 m=mat2(1.61,1.25,-1.25,1.61);
+ return .52*noise(p)+.28*noise(m*p)+.14*noise(m*m*p)+.06*noise(m*m*m*p);
+}
 void main(){
  vec3 n=normalize(norm);
- vec3 light=normalize(vec3(-.88*side,.46,.32*side));
+ vec3 light=normalize(vec3(-.88*side,.46,.1*side));
+ // Use model coordinates for the woven ridges so the fabric turns with
+ // the mask. A displaced field of narrower folds catches grazing light.
+ vec2 fabric=vec2(local.x+.32*local.z,local.y+.37*local.z);
+ float warp=weather(fabric*2.1);
+ float folds=weather(fabric*vec2(19.,4.)+warp*4.);
+ n=normalize(n+cloth*side*vec3((folds-.5)*1.36,(warp-.5)*.65,0.));
  float key=max(0.,dot(n,light));
  float rim=pow(1.-abs(n.z),3.)*max(0.,-side*n.x);
- vec3 lit=tint*(vec3(.39,.42,.58)+vec3(1.15,.89,.61)*key);
- lit+=rim*vec3(.52,.35,.18);
+ float high=smoothstep(.43,.82,folds)*smoothstep(.47,.81,warp);
+ vec3 lit=tint*(vec3(.21,.24,.37)+vec3(1.22,.85,.54)*key);
+ lit*=mix(1.,.45+.88*folds,cloth);
+ lit+=rim*vec3(.57,.31,.115)*mix(.85,.13+warp*folds,cloth);
+ lit+=cloth*high*vec3(.49,.258,.092)*(.24+key);
+ float hood=(1.-smoothstep(.52,1.26,abs(local.x)))*smoothstep(.45,1.34,local.y)*(1.-smoothstep(1.4,1.72,local.y));
+ lit*=1.-hood*.63;
+ // Eyes, stars and tiny city windows retain a warm inner light.
+ lit+=vec3(1.,.65,.22)*smoothstep(.76,.98,tint.r)*smoothstep(.63,.92,tint.g);
  // Gold light catches the high folds and cool mist collects in the valleys.
  float wave=sin(local.x*14.+sin(local.y*5.)+local.z*7.);
  lit*=1.+.076*wave;
- float air=.08+.27*(1.-smoothstep(-5.,-.3,local.y));
+ float air=.085+.25*(1.-smoothstep(-5.,-.3,local.y));
  vec3 haze=mix(vec3(.96,.74,.58),vec3(.45,.48,.65),smoothstep(-4.,1.,local.y));
  vec3 result=mix(pow(max(lit,vec3(0.)),vec3(.4545)),haze,air);
- float wisps=.45*sin(local.x*1.52+local.y*6.-clock*.18)+.21*sin(local.x*4.+local.y*10.-clock*.36);
- float mist=.34*exp(-pow(abs(local.y+1.25+wisps*.33)*2.,2.));
- result=mix(result,vec3(.82,.74,.71),mist);
- float fade=smoothstep(-5.6,-1.3,local.y+.24*sin(local.x*2.8));
+ vec2 drift=vec2(local.x*.72-clock*.057,local.y*2.28);
+ float wisps=weather(drift)*2.-1.;
+ float mist=exp(-pow(abs(local.y+2.12+wisps*.83)*1.32,2.));
+ float cirrus=exp(-pow(abs(local.y-1.69+wisps*.28)*4.4,2.));
+ float vapor=(mist*.49+cirrus*.46)*smoothstep(-.5,.48,wisps);
+ result=mix(result,vec3(.86,.79,.76),vapor);
+ float fade=smoothstep(-5.8,-2.07,local.y+wisps*.88);
+ // Feather the far ends of the train into the mountain haze.
+ fade*=1.-smoothstep(6.9,9.65,abs(local.x)+.53*wisps);
+ if(fade<.002)discard;
  // Erode the silhouette from the crown down. Cut through the entire
  // volume so the back of the mask never shows through its face.
  float edge=local.y+smoothstep(.49,1.,eclipse)*12.-6.3+.38*wisps+.14*wave;
@@ -93,6 +130,8 @@ export async function makeSovereigns(
     );
     cloth.setFloat("side", sign);
     cloth.backFaceCulling = false;
+    // Resolve overlapping folds before blending the mountain silhouette.
+    cloth.needDepthPrePass = true;
     cloth.forceDepthWrite = true;
 
     for (const part of [mask, court]) {

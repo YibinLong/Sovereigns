@@ -39,7 +39,9 @@ The original distant valley matte in public/valley.png was generated with OpenAI
 & $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/build_scene.py
 ~~~
 
-In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Each mask has a crown and the court includes a skyline of spires. The shader reads vertex pigments from the GLB.
+In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Dawn overlooks domed sanctuaries and Veil overlooks spires. In the Mask and Court meshes, RGB carries pigment and zero vertex alpha identifies cloth for the shader. Keep the depth pass to prevent the back of the mantle from showing through the mist.
+
+Run `node tools/review.mjs https://sovereigns.valley-of-kings.workers.dev` to inspect both sides at 1600 × 900. For a local build, run against the preview URL instead. The script waits for the streamed scene, captures settled color and grayscale images in `.tools/review`, and reports the horizon transfer. Filenames identify the perspective and the seated player. Review backlit silhouettes, the separation of the two ranks, mist edges and hand placement. This uses reduced motion. Check moving cloth, gestures and close-ups separately.
 
 The same export runs `tools/throne.py` for the near hand, sleeve and rail. The mesh uses millimetres converted to metres at export. Keep the red material index, green articulation weight and blue shading channel in the Pigment attribute. The camera-space shader in `src/world/throne.ts` mirrors the geometry and moves the joints. Use `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev --throne --steady` to measure captures with the foreground visible.
 

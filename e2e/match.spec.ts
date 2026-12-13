@@ -1,3 +1,4 @@
+import { settledBoard } from "./settled";
 import { test, expect } from "@playwright/test";
 
 test("play through mate on the rendered board, restart and reverse", async ({
@@ -111,31 +112,9 @@ test("capture converges after a skip, speed change or full playback", async ({
     if (mode === "reduced" || mode === "Instant")
       expect(await skip.isVisible()).toBe(false);
     await expect(skip).toBeHidden({ timeout: 9000 });
-    // The UI settles synchronously, but the restored board is drawn on the
-    // next animation frame. Capture the first fully presented position.
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-    );
-    // The first capture can compile a material on demand. Compare settled
-    // frames byte for byte once the renderer stops changing the board.
-    const capture = async () =>
-      (
-        await page.screenshot({
-          clip: { x: 235, y: 113, width: 680, height: 511 },
-        })
-      ).toString("base64");
-    let board = await capture();
-    await expect
-      .poll(async () => {
-        const next = await capture();
-        const stable = board === next;
-        board = next;
-        return stable;
-      })
-      .toBe(true);
+    const board = (
+      await settledBoard(page, { x: 235, y: 113, width: 680, height: 511 })
+    ).toString("base64");
     if (expected)
       expect(board === expected, "rendered board for " + mode).toBe(true);
     else expected = board;

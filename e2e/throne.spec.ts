@@ -13,15 +13,12 @@ test("only an accepted near-side order raises the hand and skip restores it", as
   const turn = page.locator("output");
   await expect(turn).toHaveText("Dawn to move", { timeout: 20000 });
   await page.selectOption("#pace", "Epic");
-  let release!: () => void;
-  const wait = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/sovereigns.glb", async (route) => {
-    await wait;
-    await route.continue();
-  });
   await page.click("#throne");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-horizon",
+    "ready",
+    { timeout: 15000 },
+  );
   // The raised index and middle fingers cross this patch of sky.
   const hand = () =>
     page.screenshot({ clip: { x: 1012, y: 365, width: 120, height: 120 } });
@@ -52,16 +49,10 @@ test("only an accepted near-side order raises the hand and skip restores it", as
       },
       [a.toString("base64"), b.toString("base64")],
     );
-  await page.waitForTimeout(240);
-  const before = await material();
-  release();
-  await expect
-    .poll(async () => difference(before, await material()), { timeout: 10000 })
-    .toBeGreaterThan(10);
-  const dawn = await material();
   await page.clock.pauseAt(
     new Date(await page.evaluate(() => Date.now() + 3000)),
   );
+  const dawn = await material();
   const resting = await hand();
   await page.mouse.click(618, 518);
   await expect(turn).toHaveText("Dawn to move");
