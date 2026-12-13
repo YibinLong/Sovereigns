@@ -146,7 +146,23 @@ test("skipping a cavalry charge resets the camera, leg joints and base", () => {
       { length: 4 },
       (_, i) => new TransformNode("leg" + i, scene),
     );
-    rider.legs = legs;
+    const neck = new TransformNode("neck", scene);
+    const tail = new TransformNode("tail", scene);
+    rider.torso = new TransformNode("seat", scene);
+    rider.mount = {
+      neck,
+      tail,
+      legs: legs.map((upper) => ({
+        upper,
+        lower: new TransformNode("lower", scene),
+      })),
+    };
+    const joints = [
+      neck,
+      tail,
+      rider.torso,
+      ...rider.mount.legs.map((pair) => pair.lower),
+    ];
     const game = new Match("4k3/8/8/4p3/8/5N2/8/4K3 w - - 0 1");
     const move = game.play({ id: "1", from: "f3", to: "e5", expectedPly: 0 });
     const shot = direct(
@@ -163,6 +179,13 @@ test("skipping a cavalry charge resets the camera, leg joints and base", () => {
     expect(rider.base.isEnabled()).toBe(false);
     expect(rider.body.position.y).toBeGreaterThan(0.9);
     expect(new Set(legs.map((leg) => leg.rotation.x)).size).toBe(4);
+    expect(joints.every((joint) => Math.abs(joint.rotation.x) > 0.05)).toBe(
+      true,
+    );
+    shot.frame(0.515);
+    expect(neck.rotation.x).toBeLessThan(-0.2);
+    expect(rider.mount.legs[0].lower.rotation.x).toBeGreaterThan(0.7);
+    shot.frame(0.23);
     expect(camera.position.equals(home)).toBe(false);
     shot.reset();
     rest(rider);
@@ -171,6 +194,8 @@ test("skipping a cavalry charge resets the camera, leg joints and base", () => {
     expect(rider.root.rotation.y).toBe(0.99);
     expect(rider.body.position.y).toBe(0);
     expect(legs.every((leg) => leg.rotation.x === 0)).toBe(true);
+    expect(joints.every((joint) => joint.rotation.x === 0)).toBe(true);
+    expect(rider.body.position.z).toBe(0);
   } finally {
     engine.dispose();
   }

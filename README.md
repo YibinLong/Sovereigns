@@ -39,6 +39,8 @@ The original distant valley matte in public/valley.png was generated with OpenAI
 & $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/build_scene.py
 ~~~
 
+For a cavalry close-up, play `Nf3 e5` and set Epic before `Nxe5`. Look for folded forelegs in flight, a nod on landing and a short trot into the captured square. Repeat and skip in midair to check the resting pose. The Blender exporter stores each pivot relative to the piece root. Keep the ForeL, ForeR, HindL and HindR order in `src/world/court.ts` when parenting each Lower joint to its matching upper leg.
+
 In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Dawn overlooks domed sanctuaries and Veil overlooks spires. In the Mask and Court meshes, RGB carries pigment and zero vertex alpha identifies cloth for the shader. Keep the depth pass to prevent the back of the mantle from showing through the mist.
 
 Run `node tools/review.mjs https://sovereigns.valley-of-kings.workers.dev` to inspect both sides at 1600 × 900. For a local build, run against the preview URL instead. The script waits for the streamed scene, captures settled color and grayscale images in `.tools/review`, and reports the horizon transfer. Filenames identify the perspective and the seated player. Review backlit silhouettes, the separation of the two ranks, mist edges and hand placement. This uses reduced motion. Check moving cloth, gestures and close-ups separately.
