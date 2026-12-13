@@ -64,7 +64,12 @@ test("one-use link, two perspectives, reload and checkmate", async ({
   await expect(host.locator("output")).toHaveText("Dawn to move");
   await order(host, "g4");
   await expect(guest.locator("output")).toHaveText("Veil to move");
-  await order(guest, "Qh4#");
+  await guest.click("#map");
+  await guest.click('[data-square="d8"]');
+  await guest.click('[data-square="h4"]');
+  await expect(guest.locator("#diagram .destination")).toHaveAccessibleName(
+    "h4, Veil queen, destination",
+  );
   for (const page of [host, guest]) {
     await expect(page.locator("output")).toHaveText("Veil wins");
     await page.click("#journal");

@@ -72,3 +72,9 @@ Verified 42 unit tests and 16 Chrome tests including cancellation, interruption 
 Settings replaces Sound in the footer. Browser preferences govern the camera during Epic scenes, transient flashes and particles, reduced motion and optional local turn-by-turn orientation. System reduced motion takes precedence. The app orients the board after settlement, including on skip, and restores the correct seat on reload. Online players still choose their own view. Audio failures leave presentation controls available.
 
 Passed 43 unit tests and 18 Chrome tests. Inspected Settings and a steady Epic queen capture without magic. Verified orientation through a shared-screen opening, persistence through system motion changes, and separate preferences in the two-browser match. Next improvements include tactical readability, especially last-move indicators and board coordinates, and character detail in close views.
+
+## Tactical readability
+
+General shows projected coordinates and last-move inlays. Place labels after the camera renders to use its current matrix. Suppress them during moves and outside General. Settings can hide both. Gold and red rings distinguish moves and captures. Map uses original SVG emblems, instant moves and a single keyboard tab stop with arrow navigation. It shares Match, selection, promotion and networking with the 3D views. It also opens when 3D initialization fails. The initial JavaScript still includes Babylon.
+
+Verified 43 unit and 21 Chrome tests. Inspected Map, General, reversed and diagonal views. Exercised arrow navigation from either seat, cross-view capture, reload, resize, a full match with the court model unavailable, and mate from Map against a 3D player. Next visual work includes character anatomy, foreground throne details and participating guards.

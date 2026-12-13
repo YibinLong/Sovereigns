@@ -8,6 +8,12 @@
   </head>
   <body>
     <canvas aria-label="Valley of Kings chessboard"></canvas>
+    <div id="rim" hidden aria-hidden="true"></div>
+    <section
+      id="diagram"
+      aria-label="Tactical map. Use arrow keys to navigate and Enter to select."
+      hidden
+    ></section>
     <header>
       <h1>
         <svg
@@ -61,6 +67,12 @@
           title="Explore from the ranks"
         >
           Mortal</button
+        ><button
+          aria-pressed="false"
+          id="map"
+          title="Simplified board · Arrow keys and Enter"
+        >
+          Map</button
         ><button id="flip" aria-label="Flip board" title="Flip board">↻</button>
       </nav>
     </footer>
@@ -71,6 +83,10 @@
     <dialog id="mixer" aria-labelledby="mix-title">
       <h2 id="mix-title">Settings</h2>
       <small>Presentation</small>
+      <label
+        >Hide coordinates and last move in 3D
+        <input type="checkbox" id="unmarked"
+      /></label>
       <label
         >Keep camera steady during moves <input type="checkbox" id="fixed"
       /></label>

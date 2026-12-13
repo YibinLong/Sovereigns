@@ -7,6 +7,7 @@ import { installLog, label } from "./journal";
 import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
 import { createCourt } from "./world/court";
+import { createMap } from "./map";
 import { views, type Perspective } from "./world/perspective";
 import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
@@ -19,15 +20,29 @@ async function boot() {
   let concluded = !!match.result;
   let selected: Square | undefined;
   let ready = false;
+  const diagram = document.querySelector<HTMLElement>("#diagram")!;
+  const map = createMap(select);
   const court = await createCourt(
     document.querySelector("canvas")!,
     preferences,
     (s) => {
       if (ready) select(s);
     },
-  );
-  court.sync(match);
-  await court.ready();
+  )
+    .then(async (scene) => {
+      scene.sync(match);
+      await scene.ready();
+      return scene;
+    })
+    .catch((error) => {
+      console.warn("3D board unavailable. Using Map.", error);
+      for (const id of views) {
+        const button = document.querySelector<HTMLButtonElement>("#" + id)!;
+        button.disabled = true;
+        button.title = "3D unavailable · reload to retry";
+      }
+      return undefined;
+    });
   ready = true;
   const tempo = document.querySelector<HTMLSelectElement>("#pace")!;
   const skip = document.querySelector<HTMLButtonElement>("#skip")!;
@@ -38,14 +53,14 @@ async function boot() {
     /* Storage may be disabled. */
   }
   tempo.onchange = () => {
-    court.skip();
+    court?.skip();
     try {
       localStorage.setItem("sovereigns.tempo", tempo.value);
     } catch {
       /* Session only. */
     }
   };
-  skip.onclick = court.skip;
+  skip.onclick = () => court?.skip();
   canvas.addEventListener("presenting", () => {
     skip.hidden = false;
   });
@@ -58,7 +73,7 @@ async function boot() {
     if (event.key !== "Escape" || document.querySelector("dialog[open]"))
       return;
     if (perspective === "mortal") show("general");
-    else court.skip();
+    else court?.skip();
   });
   function render(animate = false) {
     const declaration =
@@ -80,19 +95,21 @@ async function boot() {
     notice.hidden = !message;
     notice.textContent = message;
     const mode =
-      (animate || declaration) && !preferences.reduced
+      (animate || declaration) && !preferences.reduced && perspective !== "map"
         ? pace(tempo.value)
         : "Instant";
-    court.sync(match, mode, declaration);
+    court?.sync(match, mode, declaration);
     audio.update(match, animate, mode, flip, !remote || !first);
     selected = undefined;
     if (skip.hidden) orientForTurn();
+    if (perspective === "map") map.draw(match, flip);
   }
   function submit(intent: MoveIntent) {
     if (remote) {
       remote.send({ kind: "move", move: intent });
       selected = undefined;
-      court.mark(undefined, []);
+      court?.mark(undefined, []);
+      if (perspective === "map") map.draw(match, flip);
       return;
     }
     match.play(intent);
@@ -114,7 +131,7 @@ async function boot() {
       session.persist();
       render();
     },
-    court.skip,
+    () => court?.skip(),
     remote,
   );
   function select(square: Square) {
@@ -153,10 +170,8 @@ async function boot() {
           ? square
           : undefined;
       if (selected) audio.choose();
-      court.mark(
-        selected,
-        selected ? match.legal(selected).map((m) => m.to) : [],
-      );
+      if (perspective === "map") map.draw(match, flip, selected);
+      court?.mark(selected, selected ? match.legal(selected) : []);
     }
   }
   const reset = document.querySelector<HTMLDialogElement>("#reset")!;
@@ -176,7 +191,8 @@ async function boot() {
     }
   };
   let flip = false;
-  let perspective: Perspective = "general";
+  const modes = [...views, "map"] as const;
+  let perspective: Perspective | "map" = "general";
   function orientForTurn() {
     if (!preferences.alternate || match.result || flip === (match.turn === "b"))
       return;
@@ -184,24 +200,35 @@ async function boot() {
     show(perspective);
   }
   preferences.changed = () => {
-    court.skip();
+    court?.skip();
+    court?.invalidate();
     orientForTurn();
   };
-  function show(next: Perspective) {
-    court.skip();
+  function show(next: Perspective | "map") {
+    court?.skip();
     perspective = next;
-    for (const id of views)
+    for (const id of modes)
       document
         .querySelector("#" + id)!
         .setAttribute("aria-pressed", String(id === next));
     document.querySelector<HTMLElement>("#guide")!.hidden = next !== "mortal";
-    court.view(next, flip);
+    diagram.hidden = next !== "map";
+    court?.view(next === "map" ? "general" : next, flip);
+    if (next === "map") {
+      document.querySelector<HTMLElement>("#rim")!.hidden = true;
+      canvas.dataset.view = "map";
+      map.draw(match, flip, selected);
+    }
   }
-  for (const id of views)
-    document.querySelector<HTMLButtonElement>("#" + id)!.onclick = () =>
+  if (!court) show("map");
+  for (const id of modes)
+    document.querySelector<HTMLButtonElement>("#" + id)!.onclick = () => {
       show(id);
+      if (id === "map")
+        diagram.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    };
   document.querySelector<HTMLButtonElement>("#flip")!.onclick = () => {
-    court.skip();
+    court?.skip();
     flip = !flip;
     show(perspective);
   };

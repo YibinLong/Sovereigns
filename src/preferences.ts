@@ -1,5 +1,5 @@
 const key = "sovereigns.presentation";
-const fields = ["fixed", "subdued", "reduce", "alternate"] as const;
+const fields = ["fixed", "subdued", "reduce", "alternate", "unmarked"] as const;
 type Option = (typeof fields)[number];
 
 export function installPreferences(online: boolean) {
@@ -23,6 +23,9 @@ export function installPreferences(online: boolean) {
     /* Defaults also work without storage. */
   }
   const preferences = {
+    get unmarked() {
+      return controls.unmarked.checked;
+    },
     get reduced() {
       return system.matches || userReduced;
     },
