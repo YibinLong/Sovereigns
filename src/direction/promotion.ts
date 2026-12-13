@@ -19,14 +19,14 @@ export function promote(
   t: number,
   camera: FreeCamera,
   fx: ReturnType<typeof effects>,
-  epic: boolean,
+  { directed, flashes }: { directed: boolean; flashes: boolean },
 ) {
   const { lift, blaze, strength, revealed } = blessing(t);
   const point = unit.root.position;
   const sign = unit.color === "w" ? 1 : -1;
   const { x, z } = point;
-  unit.body.position.y = lift - (epic ? 0.081 : 0);
-  unit.base.setEnabled(!epic);
+  unit.body.position.y = lift - (directed ? 0.081 : 0);
+  unit.base.setEnabled(!directed);
   unit.body.rotation.x = revealed
     ? -0.18 * ease((t - 0.73) / 0.09) * (1 - ease((t - 0.82) / 0.17))
     : -0.27 * ease(t / 0.39);
@@ -34,9 +34,11 @@ export function promote(
     unit.arm.rotation.x = revealed
       ? 0.32 * (1 - ease((t - revealAt) / 0.44))
       : -0.68 * ease(t / 0.38);
-  fx.magic.show(point, unit.color, t, strength, blaze);
-  fx.burst(point, clamp((t - revealAt) / 0.54), true);
-  if (!epic) return;
+  if (flashes) {
+    fx.magic.show(point, unit.color, t, strength, blaze);
+    fx.burst(point, clamp((t - revealAt) / 0.54), true);
+  }
+  if (!directed) return;
   // The camera stands beyond the last rank and looks home toward the patron.
   const advance = ease(t);
   camera.fov = 0.845;

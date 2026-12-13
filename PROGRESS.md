@@ -66,3 +66,9 @@ Passed 34 unit tests and 15 Chrome tests. Staged both winning sides, a capture m
 The court plays travel, optional promotion, then the royal response. The promotion model swap and audio share revealAt. Epic frames the new champion with the blessing Sovereign if the horizon has loaded. Classic and Blitz keep the board visible. The radiance shader also appears on bishop and queen encounters. En passant now intercepts the pawn on its own rank before the survivor advances.
 
 Verified 42 unit tests and 16 Chrome tests including cancellation, interruption before and after the model change, and a pixel comparison on reload. Inspected both factions and a queen capture. Reran the promotion test after raising the inscription to clear the face. Next priorities include independent camera and effects controls, tactical aids, guard participation and the foreground throne. The models still need finer anatomy, materials and movement.
+
+## Presentation controls
+
+Settings replaces Sound in the footer. Browser preferences govern the camera during Epic scenes, transient flashes and particles, reduced motion and optional local turn-by-turn orientation. System reduced motion takes precedence. The app orients the board after settlement, including on skip, and restores the correct seat on reload. Online players still choose their own view. Audio failures leave presentation controls available.
+
+Passed 43 unit tests and 18 Chrome tests. Inspected Settings and a steady Epic queen capture without magic. Verified orientation through a shared-screen opening, persistence through system motion changes, and separate preferences in the two-browser match. Next improvements include tactical readability, especially last-move indicators and board coordinates, and character detail in close views.

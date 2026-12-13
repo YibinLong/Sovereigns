@@ -64,9 +64,15 @@ The Worker checks origin and routes each room to a SQLite-backed Durable Object.
 
 Deploy with `npm run deploy` from a verified checkout and authorized Wrangler session. Review the target name and active account before deploying. No API key or password belongs in this repository.
 
+## Settings
+
+Open **Settings** beside Tempo. Keep the camera steady to retain Epic timing without close-ups. Disable flashes and sparks to hide magical inscriptions, bursts and falling stars while preserving the check markers. Reduce motion skips move animations and pauses ambient action. Your system's reduced-motion preference always takes priority.
+
+In a local match, enable **Flip board after each turn** to face the next player when the move finishes or is skipped. A click that skips and flips the board is consumed. Online seats keep independent camera settings.
+
 ## Sound
 
-The first interaction starts audio. Select Sound beside Tempo to adjust music and effects independently or mute both. Preferences stay in the browser. Hidden tabs fade out.
+The first interaction starts audio. Open Settings to adjust music and effects independently or mute both. Preferences stay in the browser. Hidden tabs fade out.
 
 The two original score layers are checked in. To rebuild them from the repository root, run
 

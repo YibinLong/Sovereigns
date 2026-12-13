@@ -36,7 +36,7 @@
         <small id="seat">Local match</small><em>The Valley of Kings</em>
       </div>
       <div class="playback">
-        <button id="sound" aria-haspopup="dialog">Sound</button>
+        <button id="sound" aria-haspopup="dialog">Settings</button>
         <button id="skip" hidden>Skip</button>
         <label
           >Tempo<select aria-label="Presentation speed" id="pace">
@@ -69,9 +69,26 @@
       Drag to look · Arrow keys to move · Esc to play
     </p>
     <dialog id="mixer" aria-labelledby="mix-title">
-      <h2 id="mix-title">Sound</h2>
+      <h2 id="mix-title">Settings</h2>
+      <small>Presentation</small>
+      <label
+        >Keep camera steady during moves <input type="checkbox" id="fixed"
+      /></label>
+      <label
+        >Disable flashes and sparks <input type="checkbox" id="subdued"
+      /></label>
+      <label>Reduce motion <input type="checkbox" id="reduce" /></label>
+      <p id="motion-source" hidden>
+        Reduced motion is on in your system settings.
+      </p>
+      <label
+        >Flip board after each turn <input type="checkbox" id="alternate"
+      /></label>
+      <small>Sound</small>
       <label>Music <input id="music" type="range" value="45" /></label>
-      <label>Effects <input id="effects" type="range" value="65" /></label>
+      <label
+        >Sound effects <input id="effects" type="range" value="65"
+      /></label>
       <form method="dialog">
         <button type="button" id="mute" aria-pressed="false">Mute all</button
         ><button>Done</button>

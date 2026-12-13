@@ -31,6 +31,13 @@ test("one-use link, two perspectives, reload and checkmate", async ({
   browser,
 }) => {
   const { host, guest, link } = await players(browser);
+  await host.click("#sound");
+  await expect(host.locator("#alternate")).toBeHidden();
+  await host.check("#fixed");
+  await host.keyboard.press("Escape");
+  await guest.click("#sound");
+  await expect(guest.locator("#fixed")).not.toBeChecked();
+  await guest.keyboard.press("Escape");
   const stranger = await browser.newPage();
   await stranger.goto(link);
   await expect(stranger.locator("#notice")).toContainText("already used", {

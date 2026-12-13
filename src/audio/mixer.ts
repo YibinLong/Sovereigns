@@ -102,8 +102,6 @@ function setup(ctx: AudioContext, bank: Map<Sound, AudioBuffer>) {
 
 export function installAudio() {
   const bank = prepareEffects();
-  const button = document.querySelector<HTMLButtonElement>("#sound")!;
-  const panel = document.querySelector<HTMLDialogElement>("#mixer")!;
   const music = document.querySelector<HTMLInputElement>("#music")!;
   const effects = document.querySelector<HTMLInputElement>("#effects")!;
   const mute = document.querySelector<HTMLButtonElement>("#mute")!;
@@ -122,7 +120,7 @@ export function installAudio() {
   }
   function mix() {
     mute.setAttribute("aria-pressed", String(muted));
-    button.textContent = muted ? "Muted" : "Sound";
+    mute.textContent = muted ? "Unmute" : "Mute all";
     audio?.mix(
       muted || document.hidden,
       music.valueAsNumber / 100,
@@ -140,8 +138,8 @@ export function installAudio() {
       if (audio.ctx.state === "suspended")
         void audio.ctx.resume().catch(() => {});
     } catch {
-      button.disabled = true;
-      button.textContent = "No audio";
+      music.disabled = effects.disabled = mute.disabled = true;
+      mute.textContent = "No audio";
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
     }
@@ -165,7 +163,6 @@ export function installAudio() {
   window.addEventListener("pointerdown", unlock);
   window.addEventListener("keydown", unlock);
   document.addEventListener("visibilitychange", mix);
-  button.onclick = () => panel.showModal();
   music.oninput = effects.oninput = save;
   mute.onclick = () => {
     muted = !muted;
