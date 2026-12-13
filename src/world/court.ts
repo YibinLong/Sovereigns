@@ -1,4 +1,5 @@
 import { direct, rest, type Actor } from "../direction/direct";
+import { MotionScale } from "./motionScale";
 import { royalState, royalPose, responseDuration } from "../direction/royal";
 import { verdict } from "./verdict";
 import { effects } from "../direction/effects";
@@ -37,6 +38,7 @@ export async function createCourt(
   let active:
     | {
         shot: { duration: number; frame(t: number): void };
+        resolution: MotionScale;
         start: number;
         settle: () => void;
       }
@@ -51,6 +53,7 @@ export async function createCourt(
     if (!active) return;
     const { settle } = active;
     active = undefined;
+    setScale(1);
     gesture = 0;
     closeUp = false;
     settle();
@@ -58,6 +61,10 @@ export async function createCourt(
     canvas.dispatchEvent(new Event("settled"));
   }
   const engine = new Engine(canvas, true, { alpha: true });
+  function setScale(factor: number) {
+    if (engine.getHardwareScalingLevel() !== factor)
+      engine.setHardwareScalingLevel(factor);
+  }
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.clearColor = new Color4(0, 0, 0, 0);
@@ -109,6 +116,9 @@ export async function createCourt(
   shadows.usePercentageCloserFiltering = true;
   shadows.bias = 0.00025;
   shadows.normalBias = 0.006;
+  const shadowMap = shadows.getShadowMap()!;
+  // Throne gestures and distant cloth do not move any board shadow casters.
+  shadowMap.refreshRate = 0;
   try {
     await ImportMeshAsync("/court.glb", scene);
   } catch (error) {
@@ -416,7 +426,12 @@ export async function createCourt(
           }
         },
       };
-      active = { shot, start: performance.now(), settle: finalPosition };
+      active = {
+        shot,
+        start: performance.now(),
+        settle: finalPosition,
+        resolution: new MotionScale(),
+      };
       canvas.dispatchEvent(new Event("presenting"));
     } else finalPosition();
   }
@@ -468,7 +483,16 @@ export async function createCourt(
     if (active) {
       const t = (now - active.start) / active.shot.duration;
       if (t >= 1) finish();
-      else active.shot.frame(t);
+      else {
+        const remaining = active.shot.duration * (1 - t);
+        const factor = active.resolution.sample(
+          now,
+          remaining,
+          document.hidden,
+        );
+        setScale(Math.min(factor, Math.max(1, canvas.clientHeight / 600)));
+        active.shot.frame(t);
+      }
       dirty = true;
     }
     const ambient = sovereigns?.tick(now);
@@ -480,6 +504,7 @@ export async function createCourt(
     );
     if (viewpoint.mode === "mortal")
       retinue.idle(preferences.reduced ? 0 : now);
+    if (dirty || viewpoint.mode === "mortal") shadowMap.resetRefreshCounter();
     scene.render();
     dirty = !scene.isReady();
     if (
@@ -501,6 +526,7 @@ export async function createCourt(
     // Compile material variants for the instantiated formation before accepting orders.
     scene.render();
     await scene.whenReadyAsync();
+    shadowMap.resetRefreshCounter();
     scene.render();
   }
   return {
