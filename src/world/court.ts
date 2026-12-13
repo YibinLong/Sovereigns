@@ -1,4 +1,6 @@
 import { direct, rest, type Actor } from "../direction/direct";
+import { royalState, royalPose, responseDuration } from "../direction/royal";
+import { verdict } from "./verdict";
 import { effects } from "../direction/effects";
 import type { Pace } from "../direction/timing";
 import { makeSovereigns } from "./sovereigns";
@@ -29,7 +31,11 @@ export async function createCourt(
   select: (s: Square) => void,
 ) {
   let active:
-    | { shot: ReturnType<typeof direct>; start: number; settle: () => void }
+    | {
+        shot: { duration: number; frame(t: number): void };
+        start: number;
+        settle: () => void;
+      }
     | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function skip() {
@@ -38,11 +44,8 @@ export async function createCourt(
   }
   function finish() {
     if (!active) return;
-    const { shot, settle } = active;
+    const { settle } = active;
     active = undefined;
-    shot.reset();
-    // Reconstruct the precise orbit pose after Babylon normalizes a shot target.
-    viewpoint.apply(camera, engine.getAspectRatio(camera));
     settle();
     dirty = true;
     canvas.dispatchEvent(new Event("settled"));
@@ -56,6 +59,7 @@ export async function createCourt(
   camera.minZ = 0.1;
   let sovereigns: Awaited<ReturnType<typeof makeSovereigns>> | undefined;
   let loadingGods = false;
+  let defeated: "w" | "b" | undefined;
   let dirty = true;
   const viewpoint = new Viewpoint();
   function redraw() {
@@ -69,13 +73,16 @@ export async function createCourt(
     canvas.dataset.view = mode;
     redraw();
     retinue.dress(actors, mode === "mortal");
-    sovereigns?.view(mode, flip);
-    if (mode !== "general" && !sovereigns && !loadingGods) {
+    sovereigns?.view(mode, flip, defeated);
+    if (mode !== "general") loadHorizon();
+  }
+  function loadHorizon() {
+    if (!sovereigns && !loadingGods) {
       loadingGods = true;
       void makeSovereigns(scene)
         .then((loaded) => {
           sovereigns = loaded;
-          loaded.view(viewpoint.mode, viewpoint.flip);
+          loaded.view(viewpoint.mode, viewpoint.flip, defeated);
           dirty = true;
         })
         .catch((error) => console.warn("Distant scenery unavailable", error))
@@ -106,6 +113,7 @@ export async function createCourt(
   const terrace = scene.getNodeByName("Terrace")!;
   for (const m of terrace.getChildMeshes()) m.receiveShadows = true;
   const fx = effects(scene);
+  const ceremony = verdict(scene, camera);
   const army = new Map<string, Actor[]>();
   const actors = new Map<Square, Actor>();
   const retinue = makeRetinue(scene, shadows);
@@ -130,7 +138,12 @@ export async function createCourt(
     if (!body || !base || (!arm && key[1] !== "r"))
       throw new Error("Invalid rig " + key + ": " + parts.map((n) => n.name));
     for (const part of parts) part.rotationQuaternion = null;
-    if (arm) arm.parent = body;
+    const torso = find("Torso");
+    if (torso) torso.parent = body;
+    if (arm) {
+      if (torso) arm.position.subtractInPlace(torso.position);
+      arm.parent = torso ?? body;
+    }
     const legs =
       key[1] === "n"
         ? ["ForeL", "ForeR", "HindL", "HindR"].map((name) => {
@@ -144,6 +157,7 @@ export async function createCourt(
       root: instance,
       body,
       arm,
+      torso,
       legs,
       base,
       // Turn the mounts in profile so the rider never masks the horse.
@@ -181,7 +195,7 @@ export async function createCourt(
       r.scaling.setAll(i ? 0.91 : 1.1);
     });
   }
-  function sync(game: Match, mode: Pace = "Instant") {
+  function sync(game: Match, mode: Pace = "Instant", declaration = false) {
     skip();
     const last = game.history.at(-1);
 
@@ -193,6 +207,12 @@ export async function createCourt(
       piece: game.piece(square),
     }));
     const history = game.history;
+    const royal = royalState(game);
+    if (defeated) {
+      defeated = undefined;
+      sovereigns?.view(viewpoint.mode, viewpoint.flip);
+    }
+    ceremony.display();
     function settle() {
       actors.clear();
       fx.scars(history);
@@ -217,17 +237,74 @@ export async function createCourt(
           spare.root.setEnabled(false);
       retinue.dress(actors, viewpoint.mode === "mortal");
     }
-    if (
+    const animate = mode !== "Instant" && !reduced.matches;
+    const move =
       last &&
-      mode !== "Instant" &&
-      !reduced.matches &&
+      animate &&
+      !declaration &&
       previous === (history.at(-2)?.fenAfter ?? game.save().initialFen)
-    ) {
-      sovereigns?.acknowledge(last.ply, !!last.capture, last.check);
-      const shot = direct(last, actors, camera, fx, mode);
-      active = { shot, start: performance.now(), settle };
+        ? last
+        : undefined;
+    const response =
+      (move || declaration) && animate ? responseDuration(royal, mode) : 0;
+    const cinematic =
+      response > 0 && mode === "Epic" && royal?.kind === "surrender";
+    if (cinematic) loadHorizon();
+    if (move) sovereigns?.acknowledge(move.ply, !!move.capture, move.check);
+    const action = move ? direct(move, actors, camera, fx, mode) : undefined;
+    const travel = action?.duration ?? 0;
+    const duration = travel + response;
+    let arrived = false;
+    function arrive() {
+      if (arrived) return;
+      arrived = true;
+      action?.reset();
+      viewpoint.apply(camera, engine.getAspectRatio(camera));
+      settle();
+    }
+    function finalPosition() {
+      arrive();
+      if (canvas.dataset.ceremony) {
+        ceremony.clear();
+        delete canvas.dataset.ceremony;
+        viewpoint.apply(camera, engine.getAspectRatio(camera));
+        settle();
+      }
+      if (royal?.kind === "surrender") {
+        defeated = royal.loser;
+        sovereigns?.view(viewpoint.mode, viewpoint.flip, defeated);
+      }
+      if (royal) royalPose(royal, actors, 1);
+      ceremony.display(royal);
+    }
+    if (duration) {
+      const shot = {
+        duration,
+        frame(t: number) {
+          const elapsed = t * duration;
+          if (action && elapsed < travel) {
+            action.frame(elapsed / travel);
+            return;
+          }
+          arrive();
+          if (!royal || !response) return;
+          const progress = (elapsed - travel) / response;
+          royalPose(royal, actors, progress);
+          if (!cinematic) ceremony.display(royal, progress);
+          if (cinematic && royal.kind === "surrender") {
+            canvas.dataset.ceremony = "surrender";
+            ceremony.tableau(royal, actors, progress);
+            sovereigns?.surrender(
+              royal.loser,
+              coordinates(royal.king).x,
+              progress,
+            );
+          }
+        },
+      };
+      active = { shot, start: performance.now(), settle: finalPosition };
       canvas.dispatchEvent(new Event("presenting"));
-    } else settle();
+    } else finalPosition();
   }
   canvas.addEventListener("click", (e) => {
     if (exploring()) return;

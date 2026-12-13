@@ -27,6 +27,7 @@ varying vec3 local;
 varying vec3 norm;
 uniform float side;
 uniform float clock;
+uniform float eclipse;
 void main(){
  vec3 n=normalize(norm);
  vec3 light=normalize(vec3(-.88*side,.46,.32*side));
@@ -44,6 +45,12 @@ void main(){
  float mist=.34*exp(-pow(abs(local.y+1.25+wisps*.33)*2.,2.));
  result=mix(result,vec3(.82,.74,.71),mist);
  float fade=smoothstep(-5.6,-1.3,local.y+.24*sin(local.x*2.8));
+ // Erode the silhouette from the crown down. Cut through the entire
+ // volume so the back of the mask never shows through its face.
+ float edge=local.y+smoothstep(.49,1.,eclipse)*12.-6.3+.38*wisps+.14*wave;
+ if(edge>0.)discard;
+ result=mix(result,vec3(.112,.096,.172),eclipse*.75);
+ result+=vec3(1.,.61,.17)*exp(edge*7.)*eclipse;
  gl_FragColor=vec4(result,fade);
 }`;
 
@@ -73,7 +80,7 @@ export async function makeSovereigns(scene: Scene) {
       {
         needAlphaBlending: true,
         attributes: ["position", "normal", "color"],
-        uniforms: ["world", "worldViewProjection", "side", "clock"],
+        uniforms: ["world", "worldViewProjection", "side", "clock", "eclipse"],
       },
     );
     cloth.setFloat("side", sign);
@@ -92,8 +99,10 @@ export async function makeSovereigns(scene: Scene) {
   let weight = 0;
   let activeIndex = -1;
   let lastFrame = -Infinity;
+  let ending = false;
   return {
-    view(mode: Perspective, flip: boolean) {
+    view(mode: Perspective, flip: boolean, defeated?: "w" | "b") {
+      ending = false;
       const low = mode !== "general",
         mortal = mode === "mortal";
       const reverse = mortal ? !flip : flip;
@@ -104,12 +113,16 @@ export async function makeSovereigns(scene: Scene) {
         for (const { mask } of gods) mask.rotation.x = 0;
       }
       activeIndex = next;
-      gods.forEach(({ mask, court }, i) => {
+      gods.forEach(({ mask, court, cloth }, i) => {
+        const bowed = defeated === (i ? "w" : "b");
+        cloth.setFloat("eclipse", bowed ? 0.47 : 0);
+        mask.rotation.x = bowed ? -0.22 : 0;
+        if (bowed && i === activeIndex) reaction = -Infinity;
         const sign = i ? -1 : 1;
         for (const part of [mask, court]) {
           part.position.set(
             mortal ? -0.75 : sign * 5.45,
-            mortal ? 4.66 : 1.42,
+            (mortal ? 4.66 : 1.42) - (bowed ? 0.77 : 0),
             -22 * sign,
           );
           part.scaling.setAll(mortal ? 1.38 : 1);
@@ -118,6 +131,23 @@ export async function makeSovereigns(scene: Scene) {
         mask.setEnabled(i === activeIndex);
         court.setEnabled(i === activeIndex);
       });
+    },
+    surrender(loser: "w" | "b", x: number, t: number) {
+      if (!ending) {
+        this.view("mortal", loser === "b");
+        ending = true;
+        reaction = -Infinity;
+      }
+      const { mask, court, cloth } = gods[activeIndex];
+      const sign = loser === "w" ? 1 : -1;
+      const sink = Math.sin((Math.PI * t) / 2) ** 2;
+      for (const part of [mask, court]) {
+        part.position.set(x - sign * 0.74, 4.38 - 1.94 * sink, sign * 22);
+        part.rotation.y = sign === 1 ? Math.PI : 0;
+        part.scaling.setAll(1.36);
+      }
+      mask.rotation.x = -0.33 * sink;
+      cloth.setFloat("eclipse", sink);
     },
     acknowledge(ply: number, capture: boolean, check: boolean) {
       if (activeIndex < 0 || reduced.matches) return;

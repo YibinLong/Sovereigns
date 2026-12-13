@@ -75,6 +75,16 @@ export class Match {
   get check() {
     return this.#board.inCheck();
   }
+  king(color: Color) {
+    return this.#board.findPiece({ type: "k", color })[0];
+  }
+  get checkingSquares(): Square[] {
+    if (!this.check) return [];
+    return this.#board.attackers(
+      this.king(this.turn),
+      this.turn === "w" ? "b" : "w",
+    );
+  }
   get repetitions() {
     return this.#positions.get(this.#key()) ?? 0;
   }

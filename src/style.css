@@ -77,6 +77,31 @@ output:after {
   vertical-align: middle;
   color: #e7c288;
 }
+#ending {
+  position: absolute;
+  top: calc(50% + 19px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 19px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #251323ed 18% 82%,
+    transparent
+  );
+  color: #ffdf9d;
+  font: 600 10px system-ui;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+body:has(canvas[data-ceremony])::after {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 32%,
+    #160d20aa 87%,
+    #0d0919e8
+  );
+}
 button,
 small {
   font: 600 11px/1.4 system-ui;
