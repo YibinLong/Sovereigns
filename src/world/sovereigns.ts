@@ -3,6 +3,7 @@ import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import { makeHosts, prepareHosts } from "./hosts";
 import { makeThrone } from "./throne";
+import { sunbreak } from "./sunbreak";
 import type { Perspective } from "./perspective";
 
 const vertexSource = `
@@ -110,10 +111,19 @@ export async function makeSovereigns(
     pluginExtension: ".glb",
   });
   const hosts = geometry && makeHosts(scene, geometry);
-  const throne = makeThrone(
+  const daylight = sunbreak(scene);
+  const hands = makeThrone(
     scene,
     meshes.find((m) => m.name === "Throne")!,
   );
+  function throne(visible: boolean, flip: boolean, gesture: number) {
+    hands(visible, flip, gesture);
+    daylight(
+      visible,
+      flip,
+      preferences.reduced ? 0 : Math.max(0, lastFrame) / 1000,
+    );
+  }
   const gods = ["Veil", "Dawn"].map((name, i) => {
     const sign = i ? -1 : 1;
     const mask = meshes.find((m) => m.name === name + "Mask")!;
@@ -170,11 +180,11 @@ export async function makeSovereigns(
         const sign = i ? -1 : 1;
         for (const part of [mask, court]) {
           part.position.set(
-            mortal ? -0.75 : sign * 5.45,
-            (mortal ? 4.66 : 1.42) - (bowed ? 0.77 : 0),
+            mortal ? -0.75 : sign * 6.9,
+            (mortal ? 4.66 : 0.87) - (bowed ? 0.77 : 0),
             -22 * sign,
           );
-          part.scaling.setAll(mortal ? 1.38 : 1);
+          part.scaling.setAll(mortal ? 1.38 : 1.19);
           part.rotation.y = (i ? Math.PI : 0) - (mortal ? 0.064 : 0.16);
         }
         mask.setEnabled(i === activeIndex);

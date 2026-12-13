@@ -7,6 +7,21 @@ body {
   color: #fff3d7;
   font-family: Georgia, serif;
 }
+body:has(canvas[data-view="throne"]) {
+  background-image:
+    radial-gradient(
+      ellipse 29vh 17vh at calc(50% + 28vh) 15%,
+      #f6ebddad,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 39vh 27vh at calc(50% - 45vh) 21%,
+      #fbae564d,
+      transparent
+    ),
+    linear-gradient(155deg, #776673, #b1a6a2 54%, #455776), url(/valley.png);
+  background-blend-mode: screen, screen, multiply, normal;
+}
 canvas {
   width: 100vw;
   height: 100dvh;
