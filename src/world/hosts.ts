@@ -80,9 +80,13 @@ void main(){
  float light=max(0.,dot(normal,normalize(vec3(-.86*side,.55,.32*side))));
  c*=vec3(.64,.69,.84)+vec3(.69,.505,.25)*light;
  float veil=smoothstep(-.25,3.4,-point.y+.17*sin(point.x*3.+clock*.21));
- float distanceFog=.45*smoothstep(1.,11.,-side*point.z);
- c*=.8+.12*sin(point.x*1.7+point.z*.6+clock*.16);
- c=mix(c,vec3(.81,.702,.62),veil*.83+distanceFog*(1.-veil));
+ float distanceFog=.36*smoothstep(1.,11.,-side*point.z);
+ float lane=point.x*side+5.35-.24*point.z*side;
+ float sunlight=exp(-lane*lane*.4);
+ c*=.67+.14*sin(point.x*1.7+point.z*.6+clock*.16);
+ c+=vec3(.48,.26,.08)*sunlight*(.24+light);
+ vec3 fog=mix(vec3(.41,.39,.46),vec3(.96,.72,.49),sunlight*.74+distanceFog);
+ c=mix(c,fog,veil*.68+distanceFog*(1.-veil));
  gl_FragColor=vec4(c,1.);
 }`;
 

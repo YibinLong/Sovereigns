@@ -134,3 +134,9 @@ The 3D court reconstructs damage from accepted moves. Each event records the att
 The sun now covers a fixed 13-unit square. Automatic fitting caused different shadows after restoring a depleted army. Replayed the 33-ply Opera Game to checkmate and compared the General board before and after reload in Chrome. Both screenshots matched byte for byte. The room test compares the center of the board across two browser contexts after the guest reconnects.
 
 Paint damage into the existing terrace albedo using the original grain as a clean backing. A separate translucent overlay introduced small differences at the edges of the last move during repeated captures. Four runs each of the capture and promotion tests passed with the shared stone texture. Failed frame comparisons write both images to the Playwright test output directory for inspection.
+
+## Sunlight in Throne view
+
+The Sovereign now sits farther to the right and is 19% larger in Throne. The moving break in the clouds and the reflection are procedural shaders on two meshes in src/world/sunbreak.ts. The light is an artistic approximation. The reflection follows the stone and pieces occlude it, but it does not sample the shadow map. The far mountains remain a painted backdrop. Keep the seated player's left aligned across the sky, the army shader, the terrace and the directional light when changing camera orientation.
+
+Checked both seats at 1600 × 900 and Veil at 1024 × 768. The 1920 × 1080 RTX 3070 profile with --throne --steady measured two additional WebGL draws per frame. Both the previous deployment and local revision recorded 6.9 ms median and 7 ms p95 animation callback intervals across two captures. Run tools/review.mjs with the target URL for stills and check motion separately. Passed type checks, lint, 62 unit tests, production build and 25 Chrome tests including lighting restoration and reduced motion.

@@ -1,6 +1,34 @@
 import { settledBoard } from "./settled";
 import { test, expect } from "@playwright/test";
 
+test("Throne weather follows reduced motion and leaves General lighting intact", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("output")).toHaveText("Dawn to move", {
+    timeout: 20000,
+  });
+  await page.click("#flip");
+  const baseline = await settledBoard(page);
+  await page.click("#throne");
+  await expect(page.locator("canvas[data-horizon=ready]")).toHaveCount(1, {
+    timeout: 20000,
+  });
+  // The cloud opening sits above the far rank at 1152 by 720.
+  const clip = { x: 225, y: 108, width: 105, height: 85 };
+  const still = await settledBoard(page, clip);
+  await page.click("#flip");
+  await page.click("#flip");
+  expect((await settledBoard(page, clip)).equals(still)).toBe(true);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect
+    .poll(async () => (await page.screenshot({ clip })).equals(still))
+    .toBe(false);
+  await page.click("#general");
+  expect((await settledBoard(page)).equals(baseline)).toBe(true);
+});
+
 test("shared-screen turns change orientation on skip, reload and instant play", async ({
   page,
 }) => {

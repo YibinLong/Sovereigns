@@ -84,6 +84,10 @@ export async function createCourt(
   const exploring = installNavigation(canvas, viewpoint, redraw);
   function view(mode: Perspective, flip: boolean) {
     viewpoint.set(mode, flip);
+    // The break in the clouds stays to the seated player's left.
+    const side = mode === "throne" && flip ? -1 : 1;
+    sun.position.set(-8 * side, 12, -6 * side);
+    sun.direction.set(0.72 * side, -1, 0.5 * side);
     canvas.dataset.view = mode;
     redraw();
     retinue.dress(actors, mode === "mortal");
@@ -107,8 +111,7 @@ export async function createCourt(
   fill.diffuse = new Color3(0.81, 0.87, 1);
   fill.groundColor = new Color3(0.42, 0.34, 0.32);
   fill.intensity = 0.72;
-  const sun = new DirectionalLight("Sun", new Vector3(0.72, -1, 0.5), scene);
-  sun.position.set(-8, 12, -6);
+  const sun = new DirectionalLight("Sun", Vector3.Down(), scene);
   sun.diffuse = new Color3(1, 0.77, 0.5);
   sun.intensity = 2.55;
   sun.shadowMinZ = 1;
