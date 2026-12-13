@@ -100,9 +100,11 @@ export async function makeSovereigns(scene: Scene) {
   let activeIndex = -1;
   let lastFrame = -Infinity;
   let ending = false;
+  let blessing = false;
   return {
     view(mode: Perspective, flip: boolean, defeated?: "w" | "b") {
       ending = false;
+      blessing = false;
       const low = mode !== "general",
         mortal = mode === "mortal";
       const reverse = mortal ? !flip : flip;
@@ -131,6 +133,22 @@ export async function makeSovereigns(scene: Scene) {
         mask.setEnabled(i === activeIndex);
         court.setEnabled(i === activeIndex);
       });
+    },
+    bless(color: "w" | "b", x: number, t: number) {
+      if (!blessing) {
+        this.view("mortal", color === "b");
+        blessing = true;
+        reaction = -Infinity;
+      }
+      const sign = color === "w" ? 1 : -1;
+      const { mask, court } = gods[activeIndex];
+      const nod = Math.sin(Math.PI * t) ** 2;
+      for (const part of [mask, court]) {
+        part.position.set(x - sign * 6.35, 5.18 - 0.36 * nod, sign * 22);
+        part.rotation.y = (sign === 1 ? Math.PI : 0) - 0.31;
+        part.scaling.setAll(1.43);
+      }
+      mask.rotation.x = -0.17 * nod;
     },
     surrender(loser: "w" | "b", x: number, t: number) {
       if (!ending) {

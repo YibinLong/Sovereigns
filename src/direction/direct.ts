@@ -4,7 +4,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Square } from "chess.js";
 import { coordinates } from "../world/grid";
 import type { Accepted } from "../core/match";
-import { beat, ease, clamp, timings, type Pace } from "./timing";
+import { beat, ease, clamp, contactGap, timings, type Pace } from "./timing";
 import type { effects } from "./effects";
 
 export type Actor = {
@@ -54,7 +54,8 @@ export function direct(
   const from = center(move.from),
     to = center(move.to);
   const impact = capture ? center(capture.square) : to;
-  const delta = to.subtract(from);
+  const intercept = capture && capture.square !== move.to;
+  const delta = impact.subtract(from);
   const yaw = Math.atan2(-delta.x, -delta.z);
   const home = camera.position.clone(),
     target = camera.getTarget().clone();
@@ -89,6 +90,12 @@ export function direct(
       const phase = combat ? clamp(t / (mode === "Blitz" ? 0.35 : 0.45)) : t;
       const leap = 4 * phase * (1 - phase);
       unit.root.position.copyFrom(Vector3.Lerp(from, to, advance));
+      // En passant meets the opposing pawn on this rank before the
+      // surviving captain crosses to the empty destination.
+      if (intercept)
+        unit.root.position.z =
+          from.z +
+          (to.z - from.z) * clamp((advance - (1 - contactGap)) / contactGap);
       unit.root.rotation.y = unit.yaw + shortest(yaw - unit.yaw) * turning;
       unit.body.position.y =
         (knight ? leap : stride) *
@@ -117,13 +124,33 @@ export function direct(
           : 0.64 * windUp - (magic ? 0.67 : 1.11) * strike;
       }
       if (victim) {
+        const ward = victim.role === "b" || victim.role === "q";
+        const spell = magic || ward;
+        const force = unit.role === "q" ? 1 : unit.role === "b" ? 0.5 : 0;
+        if (spell) {
+          const rise = ease((t - 0.055) / 0.27);
+          const decay = 1 - ease(flare / 0.8);
+          fx.magic.show(
+            impact,
+            magic ? unit.color : victim.color,
+            t,
+            rise * decay,
+            strike * 0.31,
+            ward ? 1 : 0.77,
+          );
+          unit.body.position.y += force * 0.17 * windUp;
+          unit.body.rotation.y = force * (0.42 * windUp - 0.37 * strike);
+          if (magic) unit.base.setEnabled(unit.body.position.y < 0.04);
+        }
         victim.root.rotation.y =
           victim.yaw + shortest(yaw + Math.PI - victim.yaw) * turning;
-        victim.root.rotation.x = 1.42 * fall;
+        victim.root.rotation.x = (1.42 - force * 0.83) * fall;
+        victim.root.rotation.z = force * 0.81 * fall;
         victim.root.position.copyFrom(impact.add(normal.scale(0.24 * fall)));
-        victim.root.position.y = -0.23 * fall;
+        const lift = force * (0.16 * windUp + 0.52 * Math.sin(Math.PI * fall));
+        victim.root.position.y = lift - 0.23 * fall;
         victim.root.scaling.setAll(1 - ease((fall - 0.35) / 0.65));
-        victim.base.setEnabled(fall === 0);
+        victim.base.setEnabled(fall === 0 && lift < 0.01);
         if (victim.arm) victim.arm.rotation.x = -0.52 * windUp;
         fx.burst(impact, flare);
       }
@@ -135,8 +162,6 @@ export function direct(
         rook.root.position.z += sign * 0.48 * Math.sin(r * Math.PI);
         unit.root.position.z -= sign * 0.35 * stride;
       }
-      if (move.promotion && t > 0.71)
-        fx.burst(to, clamp((t - 0.71) / 0.29), true);
       if (mode === "Epic" && combat) {
         // Hold both combatants in frame while the mount clears the intervening rank.
         const follow = knight

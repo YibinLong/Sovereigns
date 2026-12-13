@@ -2,7 +2,8 @@ import { direct, rest, type Actor } from "../direction/direct";
 import { royalState, royalPose, responseDuration } from "../direction/royal";
 import { verdict } from "./verdict";
 import { effects } from "../direction/effects";
-import type { Pace } from "../direction/timing";
+import { ascensionMs, revealAt, type Pace } from "../direction/timing";
+import { promote } from "../direction/promotion";
 import { makeSovereigns } from "./sovereigns";
 import { makeRetinue } from "./retinue";
 import { weatherStone } from "./stone";
@@ -249,12 +250,14 @@ export async function createCourt(
       (move || declaration) && animate ? responseDuration(royal, mode) : 0;
     const cinematic =
       response > 0 && mode === "Epic" && royal?.kind === "surrender";
-    if (cinematic) loadHorizon();
+    const ascend = move?.move.promotion ? ascensionMs[mode] : 0;
+    if (cinematic || (ascend && mode === "Epic")) loadHorizon();
     if (move) sovereigns?.acknowledge(move.ply, !!move.capture, move.check);
     const action = move ? direct(move, actors, camera, fx, mode) : undefined;
     const travel = action?.duration ?? 0;
-    const duration = travel + response;
+    const duration = travel + ascend + response;
     let arrived = false;
+    let promoting = false;
     function arrive() {
       if (arrived) return;
       arrived = true;
@@ -262,8 +265,18 @@ export async function createCourt(
       viewpoint.apply(camera, engine.getAspectRatio(camera));
       settle();
     }
-    function finalPosition() {
+    function finishPromotion() {
       arrive();
+      if (!promoting) return;
+      promoting = false;
+      delete canvas.dataset.promotion;
+      fx.clear();
+      viewpoint.apply(camera, engine.getAspectRatio(camera));
+      if (mode === "Epic") sovereigns?.view(viewpoint.mode, viewpoint.flip);
+      settle();
+    }
+    function finalPosition() {
+      finishPromotion();
       if (canvas.dataset.ceremony) {
         ceremony.clear();
         delete canvas.dataset.ceremony;
@@ -286,9 +299,34 @@ export async function createCourt(
             action.frame(elapsed / travel);
             return;
           }
-          arrive();
+          if (ascend && move && action && elapsed < travel + ascend) {
+            const phase = (elapsed - travel) / ascend;
+            const { from, to } = move.move;
+            if (!promoting) {
+              promoting = true;
+              action.frame(1);
+              action.reset();
+              if (move.capture)
+                actors.get(move.capture.square)?.root.setEnabled(false);
+            }
+            // Reconcile under the brightest part of the veil. This also
+            // selects the right pooled model when several queens exist.
+            if (phase >= revealAt) arrive();
+            const unit = actors.get(arrived ? to : from)!;
+            canvas.dataset.promotion = unit.role;
+            if (mode === "Epic") {
+              for (const actor of actors.values()) {
+                actor.base.setEnabled(false);
+                actor.body.position.y = -0.081;
+              }
+              sovereigns?.bless(unit.color, unit.root.position.x, phase);
+            }
+            promote(unit, phase, camera, fx, mode === "Epic");
+            return;
+          }
+          finishPromotion();
           if (!royal || !response) return;
-          const progress = (elapsed - travel) / response;
+          const progress = (elapsed - travel - ascend) / response;
           royalPose(royal, actors, progress);
           if (!cinematic) ceremony.display(royal, progress);
           if (cinematic && royal.kind === "surrender") {

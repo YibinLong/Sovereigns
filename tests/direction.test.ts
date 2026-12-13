@@ -13,6 +13,66 @@ test("ordinary movement never performs a combat strike", () => {
   expect(beat(0.49, "Classic", false, 1).strike).toBe(0);
   expect(pace("toString")).toBe("Classic");
 });
+for (const role of ["p", "q", "b"]) {
+  test(
+    role === "p"
+      ? "en passant strikes on the original rank"
+      : "spell impact lifts the target of a " + role,
+    () => {
+      const engine = new NullEngine();
+      try {
+        const scene = new Scene(engine);
+        const cam = new FreeCamera("general", new Vector3(0, 8, 5), scene);
+        const actor = (role: string, color: "w" | "b"): Actor => ({
+          root: new TransformNode("root", scene),
+          body: new TransformNode("body", scene),
+          base: new TransformNode("base", scene),
+          role,
+          color,
+          yaw: 0,
+        });
+        const intercept = role === "p";
+        const game = new Match(
+          intercept
+            ? "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2"
+            : "4k3/8/3p4/4" + role.toUpperCase() + "3/8/8/8/4K3 w - - 0 2",
+        );
+        const event = game.play({
+          from: "e5",
+          to: "d6",
+          id: "0",
+          expectedPly: 0,
+        });
+        const unit = actor(role, "w"),
+          victim = actor("p", "b");
+        const shot = direct(
+          event,
+          new Map([
+            ["e5", unit],
+            [intercept ? "d5" : "d6", victim],
+          ]),
+          cam,
+          effects(scene),
+          "Epic",
+        );
+        shot.frame(0.49);
+        if (intercept) {
+          expect(unit.root.position.z).toBeCloseTo(-0.5);
+          expect(unit.root.position.x).toBeCloseTo(0.29);
+        } else {
+          shot.frame(0.61);
+          expect(victim.root.position.y).toBeGreaterThan(0);
+          expect(victim.base.isEnabled()).toBe(false);
+        }
+        shot.frame(1);
+        expect(unit.root.position.x).toBeCloseTo(-0.5);
+        expect(unit.root.position.z).toBeCloseTo(-1.5);
+      } finally {
+        engine.dispose();
+      }
+    },
+  );
+}
 test("skipping a cavalry charge resets the camera, leg joints and base", () => {
   const engine = new NullEngine();
   try {
