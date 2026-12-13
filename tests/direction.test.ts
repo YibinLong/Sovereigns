@@ -314,7 +314,8 @@ test("castling displaces both actors and clears the king path", () => {
       "Classic",
     );
     shot.frame(0.55);
-    expect(rook.root.position.z - king.root.position.z).toBeGreaterThan(0.7);
+    // White's rook screens the king on the side facing rank two.
+    expect(king.root.position.z - rook.root.position.z).toBeGreaterThan(0.7);
     shot.frame(1);
     expect(king.root.position.x).toBe(2.5);
     expect(rook.root.position.x).toBe(1.5);

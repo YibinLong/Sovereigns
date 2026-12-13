@@ -5,6 +5,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
+import { CreatePolyhedron } from "@babylonjs/core/Meshes/Builders/polyhedronBuilder";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Accepted } from "../core/match";
@@ -52,9 +53,52 @@ export function effects(scene: Scene) {
       s.rotation.z = a;
     });
   }
+  // One instanced pool, with a short second bounce as the pieces settle.
+  const stone = CreatePolyhedron(
+    "Slate fragment",
+    { type: 1, size: 0.024 },
+    scene,
+  );
+  const dust = new StandardMaterial("Broken stone", scene);
+  const limestone = new Color3(0.63, 0.51, 0.38);
+  const slate = new Color3(0.2, 0.24, 0.3);
+  dust.specularColor = Color3.Black();
+  stone.material = dust;
+  const chips = Array.from({ length: 40 }, (_, i) =>
+    i ? stone.createInstance("chip") : stone,
+  );
+  for (const chip of chips) chip.isPickable = false;
+  function rubble(point: Vector3, normal: Vector3, t: number) {
+    const visible = t > 0 && t < 1;
+    dust.diffuseColor = (point.x + point.z) % 2 === 0 ? slate : limestone;
+    chips.forEach((chip, i) => {
+      chip.setEnabled(visible);
+      if (!visible) return;
+      const angle = i * 2.39996;
+      const speed = 0.62 + (i % 7) * 0.115;
+      const range = 0.09 + speed * t * (1 - 0.38 * t);
+      const time = t / (0.39 + (i % 6) * 0.069);
+      const hop = time < 1 ? time : Math.min(1, (time - 1) * 2.8);
+      const height =
+        hop * (1 - hop) * (time < 1 ? 0.65 + 0.14 * (i % 9) : 0.13);
+      const size = (0.39 + 0.19 * (i % 6)) * Math.min(1, 4 * (1 - t));
+      chip.position.set(
+        point.x + normal.x * (0.42 * t - 0.2) + range * Math.cos(angle),
+        height + 0.019 * size,
+        point.z + normal.z * (0.42 * t - 0.2) + range * Math.sin(angle),
+      );
+      chip.scaling.set(size, size * 0.54, size * 1.38);
+      chip.rotation.set(
+        angle + t * 8,
+        angle,
+        Math.min(1, time) * Math.PI * ((i % 5) + 1),
+      );
+    });
+  }
   function clear() {
     magic.clear();
     ward.clear();
+    rubble(Vector3.Zero(), Vector3.Zero(), 0);
     burst(Vector3.Zero(), 0);
   }
   clear();
@@ -87,5 +131,5 @@ export function effects(scene: Scene) {
       fissures.set(square, mark);
     }
   }
-  return { burst, clear, scars, magic, ward };
+  return { burst, clear, scars, magic, ward, rubble };
 }
