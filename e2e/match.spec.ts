@@ -119,11 +119,23 @@ test("capture converges after a skip, speed change or full playback", async ({
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         ),
     );
-    const board = (
-      await page.screenshot({
-        clip: { x: 235, y: 113, width: 680, height: 511 },
+    // The first capture can compile a material on demand. Compare settled
+    // frames byte for byte once the renderer stops changing the board.
+    const capture = async () =>
+      (
+        await page.screenshot({
+          clip: { x: 235, y: 113, width: 680, height: 511 },
+        })
+      ).toString("base64");
+    let board = await capture();
+    await expect
+      .poll(async () => {
+        const next = await capture();
+        const stable = board === next;
+        board = next;
+        return stable;
       })
-    ).toString("base64");
+      .toBe(true);
     if (expected)
       expect(board === expected, "rendered board for " + mode).toBe(true);
     else expected = board;

@@ -41,6 +41,8 @@ export async function createCourt(
         settle: () => void;
       }
     | undefined;
+  let gesture = 0;
+  let closeUp = false;
   function skip() {
     if (active) canvas.dispatchEvent(new Event("interrupted"));
     finish();
@@ -49,6 +51,8 @@ export async function createCourt(
     if (!active) return;
     const { settle } = active;
     active = undefined;
+    gesture = 0;
+    closeUp = false;
     settle();
     dirty = true;
     canvas.dispatchEvent(new Event("settled"));
@@ -205,15 +209,20 @@ export async function createCourt(
   ring.material = highlight;
   ring.setEnabled(false);
   const rings = [ring];
+  const destinations = new Set<Square>();
   function mark(
     selected: Square | undefined,
     targets: { to: Square; captured?: string }[],
   ) {
     dirty = true;
+    destinations.clear();
     for (const r of rings) r.setEnabled(false);
     if (!selected) return;
     const hints = new Map<Square, boolean>([[selected, false]]);
-    for (const move of targets) hints.set(move.to, !!move.captured);
+    for (const move of targets) {
+      hints.set(move.to, !!move.captured);
+      destinations.add(move.to);
+    }
     Array.from(hints).forEach(([square, capture], i) => {
       const r = rings[i] ?? (rings[i] = ring.clone("destination"));
       r.setEnabled(true);
@@ -286,6 +295,10 @@ export async function createCourt(
       ? direct(move, actors, camera, fx, mode, { directed, flashes })
       : undefined;
     const travel = action?.duration ?? 0;
+    // Match has already passed the turn to the opponent. Snapshot the
+    // ordering seat here so later network updates cannot change this pose.
+    const nearOrder =
+      move && mode !== "Blitz" && (game.turn === "w") === viewpoint.flip;
     const duration = travel + ascend + response;
     let arrived = false;
     let promoting = false;
@@ -326,6 +339,15 @@ export async function createCourt(
         duration,
         frame(t: number) {
           const elapsed = t * duration;
+          closeUp =
+            directed &&
+            (elapsed < travel
+              ? !!move?.capture
+              : elapsed < travel + ascend || cinematic);
+          gesture =
+            nearOrder && elapsed < travel
+              ? Math.min(1, elapsed / Math.min(travel, 1250))
+              : 0;
           if (action && elapsed < travel) {
             action.frame(elapsed / travel);
             return;
@@ -394,12 +416,22 @@ export async function createCourt(
     const point = ray.origin.add(
       ray.direction.scale(-ray.origin.y / ray.direction.y),
     );
+    // A foreground crest can cover an entire destination in the low view.
+    // Orders on the board take priority over silhouettes in that view.
+    const tile = squareAt(point.x, point.z);
+    if (
+      viewpoint.mode === "throne" &&
+      tile &&
+      (destinations.has(tile) || actors.has(tile))
+    ) {
+      select(tile);
+      return;
+    }
     const actor = scene.pickWithRay(
       ray,
       (mesh) => mesh.isEnabled() && !!mesh.metadata?.square,
     );
-    const square =
-      actor?.pickedMesh?.metadata?.square ?? squareAt(point.x, point.z);
+    const square = actor?.pickedMesh?.metadata?.square ?? tile;
     if (square) select(square);
   });
   dirty = true;
@@ -417,6 +449,11 @@ export async function createCourt(
     }
     const ambient = sovereigns?.tick(now);
     if (!ambient && !dirty) return;
+    sovereigns?.throne(
+      viewpoint.mode === "throne" && !closeUp,
+      viewpoint.flip,
+      gesture,
+    );
     if (viewpoint.mode === "mortal")
       retinue.idle(preferences.reduced ? 0 : now);
     scene.render();

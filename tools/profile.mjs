@@ -40,7 +40,12 @@ try {
     assert((await ready).ok());
     await page.waitForTimeout(1200);
   }
-  // Measure animation-frame cadence only during the directed capture, excluding setup and pause.
+  if (process.argv.includes("--steady")) {
+    await page.click("#sound");
+    await page.check("#fixed");
+    await page.keyboard.press("Escape");
+  }
+  // Measure animation-frame cadence only during capture, excluding setup and pause.
   await page.evaluate(() => {
     const canvas = document.querySelector("canvas");
     canvas.addEventListener("presenting", () => {

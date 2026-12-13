@@ -28,7 +28,7 @@ Run `npm run dev` and open the printed address. Click a piece, then a highlighte
 
 - **General** starts at a tactical angle. Drag sideways to orbit or down to approach an overhead view. Click General again to recenter. The numbers and letters follow the rim. Gold corners mark the last move’s origin and a full gold frame marks its destination. Hide both marks and coordinates in Settings. Select a champion to see gold move rings and red capture rings.
 - **Map** shows the same match as a flat board with instant moves. Use the arrow keys to move focus and Enter or Space to select a square. You can also click. Files and ranks follow the board when flipped. A red ring indicates a capture and a red square marks the threatened or defeated king. Switch views mid-selection to finish a move in 3D. If the main court model fails to load, Map opens automatically. Reload to retry 3D.
-- **Throne** faces the opposing Sovereign and includes the reserves. The board remains playable.
+- **Throne** faces the opposing Sovereign and includes the reserves. Click the tiles to play when a foreground figure overlaps the next rank. With Epic or Classic tempo, the near Sovereign signals an accepted order by raising two fingers. Close-ups hide the throne. Enable the steady camera in Settings to keep the wide view during combat.
 - **Mortal** faces your own Sovereign from among the ranks. Drag to look around and use the arrow keys to step between squares. This is an exploration view. Board clicks cannot play moves. Press Escape to resume play or select a perspective. A new move from the log or a remote opponent returns the camera to General.
 
 Run `npm run build` followed by `npm run e2e` for a production smoke test using installed Chrome on Windows. The Playwright server uses port 4197.
@@ -40,6 +40,8 @@ The original distant valley matte in public/valley.png was generated with OpenAI
 ~~~
 
 In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Each mask has a crown and the court includes a skyline of spires. The shader reads vertex pigments from the GLB.
+
+The same export runs `tools/throne.py` for the near hand, sleeve and rail. The mesh uses millimetres converted to metres at export. Keep the red material index, green articulation weight and blue shading channel in the Pigment attribute. The camera-space shader in `src/world/throne.ts` mirrors the geometry and moves the joints. Use `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev --throne --steady` to measure captures with the foreground visible.
 
 ~~~powershell
 & $env:BLENDER_EXE --background --factory-startup --python-exit-code 1 --python tools/sovereigns.py

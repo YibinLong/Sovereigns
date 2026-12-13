@@ -57,7 +57,7 @@ export class Viewpoint {
     if (this.mode === "throne") {
       const zoom = Math.max(1, 1.6 / aspect);
       return {
-        eye: new Vector3(0, 4.9 * zoom, sign * 12.5 * zoom),
+        eye: new Vector3(0, 5.45 * zoom, sign * 13.65 * zoom),
         target: new Vector3(0, 1.2, 0),
         fov: 0.68,
       };
