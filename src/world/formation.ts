@@ -1,3 +1,5 @@
+import { buildValley } from "./valley";
+
 type Tint = [number, number, number];
 const gold: Tint = [0.85, 0.59, 0.29],
   stone: Tint = [0.36, 0.292, 0.255],
@@ -304,6 +306,15 @@ export function buildHostGeometry() {
     }
   }
 
+  buildValley((a, b, c, d, color, kind) => {
+    const start = positions.length / 3;
+    for (const point of [a, b, c]) vertex(...point, color, 0, 0, kind);
+    if (d === a) indices.push(start, start + 1, start + 2);
+    else {
+      vertex(...d, color, 0, 0, kind);
+      quad(start, start + 1, start + 2, start + 3);
+    }
+  });
   return {
     positions: new Float32Array(positions),
     colors: new Float32Array(colors),
