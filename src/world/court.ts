@@ -169,11 +169,24 @@ export async function createCourt(
     }
     function joint(name: string, parent: Actor["body"]) {
       const part = find(name);
-      if (!part) throw new Error("Missing horse joint " + name);
+      if (!part) throw new Error("Missing joint " + name);
       part.position.subtractInPlace(parent.position);
       part.parent = parent;
       return part;
     }
+    const infantry =
+      key[1] === "p"
+        ? {
+            guard: joint("Guard", torso!),
+            legs: ["Left", "Right"].map((side) => {
+              // Attach the boot before converting the knee to hip-local space.
+              const boot = joint(side + "Boot", find(side + "Shin")!);
+              const thigh = joint(side + "Thigh", body);
+              const shin = joint(side + "Shin", thigh);
+              return { thigh, shin, boot };
+            }),
+          }
+        : undefined;
     const mount =
       key[1] === "n"
         ? {
@@ -191,6 +204,7 @@ export async function createCourt(
       arm,
       torso,
       mount,
+      infantry,
       base,
       // Turn the mounts in profile so the rider never masks the horse.
       yaw: instance.rotation.y + (key[1] === "n" ? 0.99 : 0),

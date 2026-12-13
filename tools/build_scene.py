@@ -203,6 +203,28 @@ def horse(root):
     finish(side+role+'Body',root)
 
 
+def infantry(root):
+    # The walk solver uses two equal .12 links from hip to ankle.
+    for s in (-1,1):
+        x=.076*s
+        name=side+role+('Left' if s<0 else 'Right')
+        loft(iron,[(.236,.036,.039,0),(.265,.045,.051,0),
+                   (.331,.056,.061,0),(.383,.048,.05,0)],x,10)
+        finish(name+'Thigh',root,(x,0,.375))
+        loft(armor,[(.128,.034,.039,0),(.159,.033,.037,0),
+                    (.208,.047,.054,-.009),(.245,.042,.046,0),
+                    (.26,.048,.061,.009),(.285,.031,.037,0)],x,10)
+        solid(armor,(x,.047,.256),(.083,.063,.061),6,.67)
+        finish(name+'Shin',root,(x,0,.255))
+        loft(iron,[(.095,.049,.082,.031),(.108,.052,.084,.031),
+                   (.127,.049,.074,.026),(.149,.039,.046,0)],x,10)
+        finish(name+'Boot',root,(x,0,.135))
+    loft(cloth,[(.308,.142,.105,0),(.352,.136,.103,0),
+                (.404,.111,.092,0)],count=24,folds=.06)
+    loft(trim,[(.317,.143,.108,0),(.33,.142,.107,0)],count=24,folds=.06)
+    finish(side+role+'Body',root)
+
+
 def mantle(width, hem, depth):
     # Pleats flare away from the back. A contrasting border follows the hem.
     y = -.096-depth
@@ -339,7 +361,7 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         solid(trim,(0,0,.086),(.428,.428,.008),24)
         solid(cloth,(0,0,.091),(.406,.406,.008),24)
         finish(side+role+'Base',root)
-        dz = dict(p=-.075,n=.335,b=.135,k=.213,q=.181,r=.174)[role]
+        dz = dict(p=.046,n=.335,b=.135,k=.213,q=.181,r=.174)[role]
 
         def part(m,x,y,z,w,d,h,sides=8,top=1,tilt=0):
             solid(m,(x,y,z+dz),(w,d,h),sides,top,tilt)
@@ -347,6 +369,9 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         if role=='n':
             horse(root)
             mantle(.132,.501,.082)
+        elif role=='p':
+            infantry(root)
+            mantle(.139,.249,.063)
         else:
             for s in (-1,1):
                 x=s*(.124 if role=='r' else .082)
@@ -364,7 +389,8 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
                     (.499+dz,width*1.31,.132,.012),(.562+dz,width*.88,.078,.003)])
         part(trim,0,0,.349,width*2.1,.218,.041,12)
         part(trim,0,.137,.483,.066,.024,.121,4,.1)
-        shoulder(-1,role=='r')
+        if role!='p':
+            shoulder(-1,role=='r')
         loft(armor,[(.538+dz,.068,.084,.016),(.627+dz,.099,.115,.012),
                     (.695+dz,.094,.098,0),(.736+dz,.049,.058,0)])
         part(iron,0,.085,.646,.172,.099,.041,10)
@@ -383,13 +409,18 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             part(armor,0,.205,.31,.356,.083,.45,8,.92)
             part(cloth,0,.243,.31,.146,.036,.379,6)
         elif role=='p':
+            finish(side+role+'Torso',root,(0,0,.375))
+            shoulder(-1)
+            rod(armor,(-.218,.114,.407+dz),(-.135,.169,.39+dz),.042,.033)
             loft(trim,[(.193,.059,.019,.176),(.363,.165,.039,.176),(.543,.158,.038,.176)],-.117)
             loft(cloth,[(.222,.043,.015,.191),(.362,.145,.037,.191),(.519,.138,.036,.191)],-.117)
             emblem(-.117,.231,.389,.087,.019)
             for s in (-1,1):
                 for i in range(4):
                     part(trim,-.117+s*(.074+.012*i),.215,.354+i*.055,.014,.018,.014,6)
-        if role in 'kn':
+        if role=='p':
+            finish(side+role+'Guard',root,(-.165,0,.51+dz))
+        elif role in 'kn':
             finish(side+role+'Torso',root,(0,0,.329+dz))
         else:
             finish(side+role+'Body',root)

@@ -8,6 +8,53 @@ import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { effects } from "../src/direction/effects";
+import { footstep, solveLeg } from "../src/direction/infantry";
+
+test("infantry plant one boot and close their stance at each stop", () => {
+  for (const length of [
+    1,
+    2,
+    0.21,
+    0.79,
+    Math.SQRT2 - 0.79,
+    Math.hypot(1, 0.79),
+  ]) {
+    for (const leg of [0, 1]) {
+      let previous = footstep(0, length, leg);
+      expect(previous.forward).toBe(0);
+      for (let frame = 1; frame <= 128; frame++) {
+        const travel = (length * frame) / 128;
+        const current = footstep(travel, length, leg);
+        if (!current.lift && !previous.lift)
+          expect(current.forward - previous.forward).toBeCloseTo(
+            -length / 128,
+            8,
+          );
+        expect(
+          Math.min(current.lift, footstep(travel, length, 1 - leg).lift),
+        ).toBeCloseTo(0, 8);
+        previous = current;
+      }
+      expect(previous.forward).toBeCloseTo(0);
+      expect(previous.lift).toBeCloseTo(0);
+    }
+  }
+});
+
+test("the two leg links reach the ankle with a level boot", () => {
+  for (const forward of [-0.12, 0, 0.12]) {
+    const { thigh, shin, boot } = solveLeg(forward, 0.193);
+    expect(-0.12 * (Math.sin(thigh) + Math.sin(thigh + shin))).toBeCloseTo(
+      forward,
+      7,
+    );
+    expect(0.12 * (Math.cos(thigh) + Math.cos(thigh + shin))).toBeCloseTo(
+      0.193,
+      7,
+    );
+    expect(thigh + shin + boot).toBeCloseTo(0);
+  }
+});
 
 test("ordinary movement never performs a combat strike", () => {
   expect(beat(0.49, "Classic", false, 1).strike).toBe(0);
@@ -27,6 +74,18 @@ for (const role of ["p", "q", "b"]) {
           root: new TransformNode("root", scene),
           body: new TransformNode("body", scene),
           base: new TransformNode("base", scene),
+          torso: new TransformNode("torso", scene),
+          infantry:
+            role === "p"
+              ? {
+                  guard: new TransformNode("guard", scene),
+                  legs: [0, 1].map(() => ({
+                    thigh: new TransformNode("thigh", scene),
+                    shin: new TransformNode("shin", scene),
+                    boot: new TransformNode("boot", scene),
+                  })),
+                }
+              : undefined,
           role,
           color,
           yaw: 0,
@@ -56,9 +115,19 @@ for (const role of ["p", "q", "b"]) {
           "Epic",
         );
         shot.frame(0.49);
+        expect(victim.infantry!.guard.rotation.x).toBeGreaterThan(0.4);
         if (intercept) {
           expect(unit.root.position.z).toBeCloseTo(-0.5);
           expect(unit.root.position.x).toBeCloseTo(0.29);
+          expect(unit.base.isEnabled()).toBe(false);
+          shot.frame(0.76);
+          expect(unit.root.rotation.y).toBeLessThan(1);
+          expect(unit.infantry!.legs[0].shin.rotation.x).toBeGreaterThan(0);
+          rest(unit);
+          rest(victim);
+          expect(unit.infantry!.legs[0].shin.rotation.x).toBe(0);
+          expect(victim.infantry!.guard.rotation.x).toBe(0);
+          expect(unit.base.isEnabled()).toBe(true);
         } else {
           shot.frame(0.61);
           expect(victim.root.position.y).toBeGreaterThan(0);

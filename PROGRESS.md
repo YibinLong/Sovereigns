@@ -96,3 +96,9 @@ Rebuilt twice in Blender with identical checksums. Passed 44 unit tests includin
 The shared court export is 4,310,084 bytes. Dawn rides a grey horse and Veil rides a bay. Each has four two-part legs, an articulated neck and tail, and a separate rider torso. The mantle follows the rider. The arm inherits the torso rotation. Keep the new GLB and scene loader together when deploying. The cavalry test checks clearance, folding, landing and restoration during a skip.
 
 Reviewed the Epic Nxe5 shot and both opening ranks in grayscale. Adjusted the cloth around the hindquarters and corrected hoof depth at impact. The motion is procedural and some foot sliding remains during the last stride. Next focus on the soldiers on foot and the response of nearby attendants.
+
+## Infantry
+
+Both pawn models now have a mobile torso, a shield arm and two legs with independent boots. Court export size is 4,351,880 bytes. The solver uses distance along the move. Captures separate the approach from the closing steps and en passant changes direction after contact. See README for playback commands. The stance widens during a brace, so some sliding remains while turning. The other ranks still need distinct movement.
+
+Passed type checks, lint, 46 unit tests, production build and 22 Chrome tests. Reviewed the opening board and Epic exd5 in Chrome. On a saturated RTX 3070 the new infantry profile recorded only 6 to 19 callbacks per second on Vite and 7 to 12 on the previous live build. Repeat without competing GPU load before drawing conclusions about the new rig. Investigate reducing rendering cost under load.
