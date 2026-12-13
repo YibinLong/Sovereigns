@@ -23,9 +23,10 @@ import "@babylonjs/core/Culling/ray";
 import "@babylonjs/loaders/glTF/2.0";
 import "@babylonjs/loaders/glTF/glTFFileLoader";
 import { SQUARES, type Square } from "chess.js";
-import type { Match } from "../core/match";
+import type { Match, MoveIntent } from "../core/match";
 import type { Preferences } from "../preferences";
 import { coordinates, squareAt } from "./grid";
+import { notation } from "./notation";
 import { Viewpoint, installNavigation, type Perspective } from "./perspective";
 
 export async function createCourt(
@@ -90,10 +91,6 @@ export async function createCourt(
         .finally(() => (loadingGods = false));
     }
   }
-  window.addEventListener("resize", () => {
-    engine.resize();
-    redraw();
-  });
   const fill = new HemisphericLight("Sky", Vector3.Up(), scene);
   fill.diffuse = new Color3(0.81, 0.87, 1);
   fill.groundColor = new Color3(0.42, 0.34, 0.32);
@@ -108,12 +105,33 @@ export async function createCourt(
   shadows.usePercentageCloserFiltering = true;
   shadows.bias = 0.00025;
   shadows.normalBias = 0.006;
-  await ImportMeshAsync("/court.glb", scene);
+  try {
+    await ImportMeshAsync("/court.glb", scene);
+  } catch (error) {
+    engine.dispose();
+    throw error;
+  }
+  window.addEventListener("resize", () => {
+    engine.resize();
+    redraw();
+  });
   weatherStone(scene);
 
   const terrace = scene.getNodeByName("Terrace")!;
   for (const m of terrace.getChildMeshes()) m.receiveShadows = true;
   const fx = effects(scene);
+  const notationLayer = notation(scene);
+  let lastMove: MoveIntent | undefined;
+  scene.onAfterRenderObservable.add(() => notationLayer.place(viewpoint.flip));
+  scene.onBeforeRenderObservable.add(() => {
+    notationLayer.display(
+      lastMove,
+      viewpoint.mode === "general" &&
+        !active &&
+        !preferences.unmarked &&
+        canvas.dataset.view !== "map",
+    );
+  });
   const ceremony = verdict(scene, camera);
   const army = new Map<string, Actor[]>();
   const actors = new Map<Square, Actor>();
@@ -176,6 +194,9 @@ export async function createCourt(
   const highlight = new StandardMaterial("Gold", scene);
   highlight.disableLighting = true;
   highlight.emissiveColor = new Color3(1, 0.8, 0.23);
+  const attack = new StandardMaterial("Capture", scene);
+  attack.disableLighting = true;
+  attack.emissiveColor = new Color3(1, 0.27, 0.1);
   const ring = CreateTorus(
     "order",
     { diameter: 0.82, thickness: 0.043, tessellation: 48 },
@@ -184,21 +205,28 @@ export async function createCourt(
   ring.material = highlight;
   ring.setEnabled(false);
   const rings = [ring];
-  function mark(selected: Square | undefined, targets: Square[]) {
+  function mark(
+    selected: Square | undefined,
+    targets: { to: Square; captured?: string }[],
+  ) {
     dirty = true;
     for (const r of rings) r.setEnabled(false);
     if (!selected) return;
-    [selected, ...new Set(targets)].forEach((square, i) => {
+    const hints = new Map<Square, boolean>([[selected, false]]);
+    for (const move of targets) hints.set(move.to, !!move.captured);
+    Array.from(hints).forEach(([square, capture], i) => {
       const r = rings[i] ?? (rings[i] = ring.clone("destination"));
       r.setEnabled(true);
       const { x, z } = coordinates(square);
       r.position.set(x, 0.035, z);
-      r.scaling.setAll(i ? 0.91 : 1.1);
+      r.material = capture ? attack : highlight;
+      r.scaling.setAll(capture ? 1.12 : i ? 0.91 : 1.1);
     });
   }
   function sync(game: Match, mode: Pace = "Instant", declaration = false) {
     skip();
     const last = game.history.at(-1);
+    lastMove = last?.move;
 
     mark(undefined, []);
     const previous = shown;
@@ -379,6 +407,7 @@ export async function createCourt(
     dirty = true;
   });
   engine.runRenderLoop(() => {
+    if (canvas.dataset.view === "map") return;
     const now = performance.now();
     if (active) {
       const t = (now - active.start) / active.shot.duration;
@@ -399,5 +428,14 @@ export async function createCourt(
     await scene.whenReadyAsync();
     scene.render();
   }
-  return { sync, view, mark, skip, ready };
+  return {
+    sync,
+    view,
+    mark,
+    skip,
+    ready,
+    invalidate() {
+      dirty = true;
+    },
+  };
 }

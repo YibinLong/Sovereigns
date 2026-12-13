@@ -1,0 +1,162 @@
+#rim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#rim span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #ffebbe;
+  background: #171821eb;
+  border: 1px solid #cfa768a6;
+  width: 1.42em;
+  line-height: 1.3;
+  text-align: center;
+  font:
+    bold clamp(10px, 1.52vh, 16px)/1.3 Georgia,
+    serif;
+  border-radius: 25%;
+}
+body:has(#diagram:not([hidden])) canvas {
+  visibility: hidden;
+}
+body:has(#diagram:not([hidden])) .playback label {
+  display: none;
+}
+#diagram:not([hidden]) {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  position: fixed;
+  width: min(92vw, 74dvh, calc(100dvh - 170px));
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  outline: 2px solid #dec388;
+  box-shadow:
+    0 0 0 8px #201d22,
+    0 0 0 9px #e5b874,
+    0 12px 55px #090918bf;
+  container-type: inline-size;
+  z-index: 1;
+}
+#diagram button {
+  padding: 0;
+  border: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #55412f;
+  font:
+    bold 2.1cqw/1 Georgia,
+    serif;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  background-color: #efdbb5;
+}
+#diagram .dark {
+  background-color: #516177;
+  color: #fce8be;
+}
+#diagram .origin {
+  background-image: linear-gradient(#e9ab3073, #e9ab3073);
+}
+#diagram .destination {
+  background-color: #e3ad4e;
+  color: #594025;
+}
+#diagram .danger {
+  background-color: #d76149;
+}
+#diagram .chosen {
+  box-shadow:
+    inset 0 0 0 0.7cqw #ffca53,
+    inset 0 0 0 1cqw #664b17;
+}
+#diagram .legal {
+  background-image: radial-gradient(
+    circle,
+    #192335ac 15%,
+    #ffebba99 16% 20%,
+    transparent 21%
+  );
+}
+#diagram .take {
+  background-image: radial-gradient(
+    circle,
+    transparent 61%,
+    #ba3328 62% 69%,
+    transparent 70%
+  );
+}
+#diagram button:hover,
+#diagram button:focus-visible {
+  outline: 0.36cqw solid #fff7de;
+  outline-offset: -0.55cqw;
+  z-index: 1;
+}
+#diagram button::before,
+#diagram button::after {
+  position: absolute;
+}
+#diagram button::before {
+  content: attr(data-rank);
+  top: 4%;
+  left: 5%;
+}
+#diagram button::after {
+  content: attr(data-file);
+  bottom: 3%;
+  right: 5%;
+}
+#diagram svg {
+  width: 84%;
+  height: 84%;
+  stroke: #222033;
+  fill: #fff6db;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.25cqw 0.1cqw #1412254d);
+}
+#diagram .b svg {
+  fill: #201e2c;
+  stroke: #f1dcc0;
+  stroke-width: 1.45;
+}
+@media (max-width: 1380px) {
+  footer nav button {
+    padding: 12px 9px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+}
+@media (max-width: 1090px) {
+  footer > div:first-child {
+    display: none;
+  }
+  footer .playback {
+    position: static;
+    transform: none;
+  }
+  footer {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 650px) {
+  footer {
+    flex-direction: column-reverse;
+    gap: 6px;
+    bottom: 1vh;
+  }
+  #diagram:not([hidden]) {
+    width: min(92vw, 66dvh);
+    top: 47%;
+  }
+}
+@media (max-width: 390px) {
+  footer nav button {
+    padding: 8px 5px;
+  }
+}

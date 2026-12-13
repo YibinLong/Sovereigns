@@ -67,7 +67,7 @@ export class Viewpoint {
     const distance =
       Math.hypot(12.7 - 0.48, 9 - 0.64) *
       Math.max(1, 1.12 / aspect) *
-      (1 + 0.285 * diagonal + 0.2 * Math.max(0, this.pitch));
+      (1 + 0.36 * diagonal + 0.2 * Math.max(0, this.pitch));
     const direction = new Vector3(
       sign * Math.sin(this.yaw),
       0,
