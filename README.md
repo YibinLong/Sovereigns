@@ -117,6 +117,10 @@ For a capture followed by surrender, play `e4 e5 Bc4 Nc6 Qh5 Nf6`, switch to Epi
 
 To see both endings, set Epic and enter moves through Match log. Try `f3 e5 g4 Qh4#` for a Veil victory or `e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#` for Dawn. Enter one move at a time. The log can interrupt the previous animation.
 
+## Battlefield history
+
+In General view, play `e4 d5 exd5 Qxd5 Nc3 Qd8 Nf3 e5 Nxe5 Nf6 Nf3 Be7`. Inspect d5 for a scorched seal and a discarded Dawn shield. On e5 look for four hoofprints and a Veil shield. Reload or reconnect to see the same damage. Moving onto either square hides the discarded shield until the square clears again. A new match restores the stone.
+
 ## Promotion
 
 Choose a queen, rook, bishop or knight when your pawn reaches the last rank. Escape dismisses the chooser without moving. To see both Sovereigns grant a promotion, play `a4 h5 a5 h4 a6 h3 axb7 hxg2` in a new match, switch to Epic, then enter `b7a8q` and `g2h1n` separately in Match log. Wait for each scene to finish.

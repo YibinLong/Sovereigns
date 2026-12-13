@@ -8,6 +8,7 @@ import { promote } from "../direction/promotion";
 import { makeSovereigns } from "./sovereigns";
 import { makeRetinue } from "./retinue";
 import { weatherStone } from "./stone";
+import { battlefield } from "./battlefield";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -112,6 +113,8 @@ export async function createCourt(
   sun.intensity = 2.55;
   sun.shadowMinZ = 1;
   sun.shadowMaxZ = 32;
+  // Keep shadow texels anchored to the board as the surviving army shrinks.
+  sun.shadowFrustumSize = 13;
   const shadows = new ShadowGenerator(1024, sun);
   shadows.usePercentageCloserFiltering = true;
   shadows.bias = 0.00025;
@@ -129,11 +132,12 @@ export async function createCourt(
     engine.resize();
     redraw();
   });
-  weatherStone(scene);
+  const repaintStone = weatherStone(scene);
 
   const terrace = scene.getNodeByName("Terrace")!;
   for (const m of terrace.getChildMeshes()) m.receiveShadows = true;
   const fx = effects(scene);
+  const scars = battlefield(scene, repaintStone);
   const notationLayer = notation(scene);
   let lastMove: MoveIntent | undefined;
   scene.onAfterRenderObservable.add(() => notationLayer.place(viewpoint.flip));
@@ -286,7 +290,7 @@ export async function createCourt(
     ceremony.display();
     function settle() {
       actors.clear();
-      fx.scars(history);
+      scars(game);
       const used = new Map<string, number>();
       for (const { square, piece } of snapshot) {
         if (!piece) continue;

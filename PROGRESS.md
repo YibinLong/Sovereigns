@@ -126,3 +126,11 @@ Reviewed Rxe5+ and O-O in Chrome using the README sequences. Updated an older di
 Epic directed captures now borrow soldiers from the Mortal pool. Ordinary foot formations have two companions and royal formations have four. Cavalry travels alone. The foreground clears for the close-up using estimated champion heights. Reset and normal playback both restore the position. Four royal guards kneel during the surrender tableau. Keep retinue.clear() at the transition into promotion and release the pool through dress() when reconciling the board.
 
 The updated Blender export is 4,973,880 bytes. Rigs include a belt pivot, hips, knees and separate escort guards. The robes of kings, queens and bishops have new borders and the royal collars use faction emblems. Reviewed both surrenders, a crowded queen capture, rook combat and Mortal view. Passed type checks, lint, 58 unit tests including real GLB import and pooling, production build and 23 Chrome tests. The short formation steps are procedural. The soldiers can slide and some overlap remains possible on crowded squares. Follow the README replay lines when adjusting camera or guard spacing.
+
+## Battlefield history
+
+The 3D court reconstructs damage from accepted moves. Each event records the attacking role before promotion. No save or wire format change is required. Keep the capture square separate from the destination for en passant. One texture holds the latest motif per square and pooled shields come from the escort rigs. Marks are painted on the surface and have no effect on picking or rules.
+
+The sun now covers a fixed 13-unit square. Automatic fitting caused different shadows after restoring a depleted army. Replayed the 33-ply Opera Game to checkmate and compared the General board before and after reload in Chrome. Both screenshots matched byte for byte. The room test compares the center of the board across two browser contexts after the guest reconnects.
+
+Paint damage into the existing terrace albedo using the original grain as a clean backing. A separate translucent overlay introduced small differences at the edges of the last move during repeated captures. Four runs each of the capture and promotion tests passed with the shared stone texture. Failed frame comparisons write both images to the Playwright test output directory for inspection.

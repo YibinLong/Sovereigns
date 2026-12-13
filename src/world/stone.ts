@@ -6,8 +6,10 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 // A single projected stone map covers the whole terrace, including the bevels.
 export function weatherStone(scene: Scene) {
   const size = 1024;
-  const tex = new DynamicTexture("Veined stone", size, scene, true);
-  const ctx = tex.getContext();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const tex = new DynamicTexture("Veined stone", canvas, scene, true);
   const pixels = new ImageData(size, size);
   let seed = 17;
   function random() {
@@ -74,4 +76,10 @@ export function weatherStone(scene: Scene) {
     const material = scene.getMaterialByName(name);
     if (material instanceof PBRMaterial) material.albedoTexture = wear;
   }
+  // Reuse the original grain so a reset or replay leaves no residue.
+  return (draw: (ctx: CanvasRenderingContext2D) => void) => {
+    ctx.putImageData(pixels, 0, 0);
+    draw(ctx);
+    tex.update(false);
+  };
 }

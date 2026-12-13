@@ -1,15 +1,11 @@
 import "@babylonjs/core/Meshes/instancedMesh";
-import type { Square } from "chess.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { CreatePolyhedron } from "@babylonjs/core/Meshes/Builders/polyhedronBuilder";
-import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { Scene } from "@babylonjs/core/scene";
-import type { Accepted } from "../core/match";
-import { coordinates } from "../world/grid";
 import { radiance } from "./radiance";
 import { roseWard } from "./ward";
 
@@ -102,34 +98,5 @@ export function effects(scene: Scene) {
     burst(Vector3.Zero(), 0);
   }
   clear();
-  // A bounded pool of fractures, one per captured square. Rebuild from move history.
-  const fissures = new Map<Square, ReturnType<typeof CreateLineSystem>>();
-  function scars(history: Accepted[]) {
-    const damaged = new Set(
-      history.flatMap((e) => (e.capture ? [e.capture.square] : [])),
-    );
-    for (const [key, crack] of fissures) crack.setEnabled(damaged.has(key));
-    for (const square of damaged) {
-      if (fissures.has(square)) continue;
-      const { x, z } = coordinates(square);
-      const lines = Array.from({ length: 7 }, (_, i) => {
-        const a = i * 2.4 + x * 3 + z;
-        return Array.from({ length: 7 }, (_, j) => {
-          const r = j * (0.061 + 0.014 * Math.cos(i));
-          const angle = a + 0.16 * Math.sin(i + j * 4);
-          return new Vector3(
-            x + r * Math.sin(angle),
-            0.008,
-            z + r * Math.cos(angle),
-          );
-        });
-      });
-      const mark = CreateLineSystem("fracture", { lines }, scene);
-      mark.color = new Color3(0.13, 0.094, 0.078);
-      mark.alpha = 0.68;
-      mark.isPickable = false;
-      fissures.set(square, mark);
-    }
-  }
-  return { burst, clear, scars, magic, ward, rubble };
+  return { burst, clear, magic, ward, rubble };
 }

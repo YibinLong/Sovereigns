@@ -1,4 +1,5 @@
 import { settledBoard } from "./settled";
+import { writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 1152, height: 720 } });
@@ -47,7 +48,13 @@ test("cancel a promotion, then skip on either side of the reveal and reload", as
   const settled = await settledBoard(page);
   await page.reload();
   await expect(turn).toHaveText("Dawn to move", { timeout: 15000 });
-  await expect.poll(async () => settled.equals(await board())).toBe(true);
+  try {
+    await expect.poll(async () => settled.equals(await board())).toBe(true);
+  } catch (error) {
+    await writeFile(test.info().outputPath("before.png"), settled);
+    await writeFile(test.info().outputPath("after.png"), await board());
+    throw error;
+  }
   await page.click("#journal");
   await expect(page.locator("#moves li:last-child span")).toHaveText([
     "5",

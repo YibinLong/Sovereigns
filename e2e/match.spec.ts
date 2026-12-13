@@ -1,4 +1,5 @@
 import { settledBoard } from "./settled";
+import { writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
 test("play through mate on the rendered board, restart and reverse", async ({
@@ -75,7 +76,10 @@ test("capture converges after a skip, speed change or full playback", async ({
   const skip = page.locator("#skip");
   const turn = page.locator("output");
   await expect(turn).toHaveText("Dawn to move");
-  let expected = "";
+  let expected: Buffer | undefined;
+  // The four empty ranks include both the capture and its departure square.
+  const pavement = { x: 360, y: 245, width: 430, height: 207 };
+  const clean = await settledBoard(page, pavement);
   for (const mode of [
     "Instant",
     "Epic",
@@ -112,13 +116,26 @@ test("capture converges after a skip, speed change or full playback", async ({
     if (mode === "reduced" || mode === "Instant")
       expect(await skip.isVisible()).toBe(false);
     await expect(skip).toBeHidden({ timeout: 9000 });
-    const board = (
-      await settledBoard(page, { x: 235, y: 113, width: 680, height: 511 })
-    ).toString("base64");
-    if (expected)
-      expect(board === expected, "rendered board for " + mode).toBe(true);
-    else expected = board;
+    const board = await settledBoard(page, {
+      x: 235,
+      y: 113,
+      width: 680,
+      height: 511,
+    });
+    expected ??= board;
+    if (!board.equals(expected)) {
+      await writeFile(test.info().outputPath("Instant.png"), expected);
+      await writeFile(test.info().outputPath(mode + ".png"), board);
+    }
+    expect(board.equals(expected), "rendered board for " + mode).toBe(true);
     await page.click("#new");
     await page.locator("#reset button[value=new]").click();
   }
+  await expect(turn).toHaveText("Dawn to move");
+  const reset = await settledBoard(page, pavement);
+  if (!reset.equals(clean)) {
+    await writeFile(test.info().outputPath("clean.png"), clean);
+    await writeFile(test.info().outputPath("reset.png"), reset);
+  }
+  expect(reset.equals(clean), "reset stone").toBe(true);
 });

@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { settledBoard } from "./settled";
 
 async function players(browser: Browser) {
   const host = await browser.newPage();
@@ -133,6 +134,48 @@ test("only one browser can redeem a racing invitation", async ({
   expect(results.map((r) => r.status()).sort()).toEqual([204, 409]);
   await Promise.all(seats.map((c) => c.close()));
   await host.close();
+});
+
+test("both seats reconstruct a marked battlefield after reconnecting", async ({
+  browser,
+}) => {
+  const { host, guest } = await players(browser);
+  try {
+    await host.selectOption("#pace", "Instant");
+    for (const [i, san] of [
+      "e4",
+      "d5",
+      "exd5",
+      "Qxd5",
+      "Nc3",
+      "Qd8",
+      "Nf3",
+      "e5",
+      "Nxe5",
+      "Nf6",
+      "Nf3",
+      "Be7",
+    ].entries()) {
+      await order(i % 2 ? guest : host, san);
+      await expect((i % 2 ? host : guest).locator("output")).toHaveText(
+        i % 2 ? "Dawn to move" : "Veil to move",
+      );
+    }
+    const crop = { x: 449, y: 261, width: 240, height: 126 };
+    const before = await settledBoard(host, crop);
+    await guest.reload();
+    await expect(guest.locator("#seat")).toContainText("Veil · Connected", {
+      timeout: 15000,
+    });
+    await guest.click("#flip");
+    const after = await settledBoard(guest, crop);
+    expect(after.equals(before)).toBe(true);
+    await order(host, "d4");
+    await expect(guest.locator("output")).toHaveText("Veil to move");
+  } finally {
+    await host.close();
+    await guest.close();
+  }
 });
 
 test("reconnect a dropped seat and apply an acknowledged command only once", async ({
