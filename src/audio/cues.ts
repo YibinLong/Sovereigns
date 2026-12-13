@@ -42,17 +42,16 @@ export function cues(e: Accepted, mode: Pace): Cue[] {
   const add = (time: number, sound: Sound, gain = 1) =>
     sequence.push({ time, sound, gain });
   if (duration > 0.48) {
-    if (e.san.startsWith("N")) {
+    if (e.role === "n") {
       for (let i = 0; i < 4; i++)
         add(when * (0.15 + i * 0.19), "hoof", 0.61 + i * 0.09);
-    } else if (e.san.startsWith("R")) add(0, "rumble", 0.8);
+    } else if (e.role === "r") add(0, "rumble", 0.8);
     else add(0.02, "march", 0.51);
     if (e.capture) add(Math.max(0.01, when - 0.32), "gust");
   }
   if (e.rookMove) add(when * 0.48, "march", 0.72);
   if (duration > 0.48 && e.rookMove) add(duration * 0.9, "rumble", 0.51);
-  if (duration > 0.48 && e.capture && e.san.startsWith("R"))
-    add(when, "rumble", 0.8);
+  if (duration > 0.48 && e.capture && e.role === "r") add(when, "rumble", 0.8);
   add(when, e.capture ? "clash" : "march");
   if (duration > 0.48 && e.capture?.piece.type === "b")
     add(when, "glass", 0.78);

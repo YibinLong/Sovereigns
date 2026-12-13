@@ -26,6 +26,7 @@ export type Result =
 
 export type Accepted = Readonly<{
   move: MoveIntent;
+  role: Piece["type"];
   ply: number;
   san: string;
   fenAfter: string;
@@ -212,6 +213,7 @@ export class Match {
     this.#countPosition();
     const event = Object.freeze({
       move,
+      role: candidate.piece,
       ply: this.ply + 1,
       san: candidate.san,
       fenAfter: this.fen,
