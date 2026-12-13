@@ -140,3 +140,9 @@ Paint damage into the existing terrace albedo using the original grain as a clea
 The Sovereign now sits farther to the right and is 19% larger in Throne. The moving break in the clouds and the reflection are procedural shaders on two meshes in src/world/sunbreak.ts. The light is an artistic approximation. The reflection follows the stone and pieces occlude it, but it does not sample the shadow map. The far mountains remain a painted backdrop. Keep the seated player's left aligned across the sky, the army shader, the terrace and the directional light when changing camera orientation.
 
 Checked both seats at 1600 × 900 and Veil at 1024 × 768. The 1920 × 1080 RTX 3070 profile with --throne --steady measured two additional WebGL draws per frame. Both the previous deployment and local revision recorded 6.9 ms median and 7 ms p95 animation callback intervals across two captures. Run tools/review.mjs with the target URL for stills and check motion separately. Passed type checks, lint, 62 unit tests, production build and 25 Chrome tests including lighting restoration and reduced motion.
+
+## River gorge
+
+Five terraced settlements, two vaulted bridges and four spillways share the reserve mesh. The winding channel uses procedural reflections, shallow mist and stylized shadows. The geometry adds 79,047 vertices to the worker output and uses the existing ambient clock. The far sky and mountains remain painted. The river turns out of sight beyond the last crossing. Water motion is shaded on fixed surfaces.
+
+Reviewed both seats and a 21:9 viewport. Extended the outer cliff foundations to remove a visible floating edge. The local RTX 3070 profile at 1080p measured 213 draws on settled Throne frames and 412 median during both captures, with a 7 ms p95 callback interval. Type checks, lint, 64 unit tests, production build and 25 Chrome tests passed. The new tests check channel continuity, deck crossings, triangle area and clearance from the board.

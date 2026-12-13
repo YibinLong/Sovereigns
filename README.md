@@ -124,3 +124,9 @@ In General view, play `e4 d5 exd5 Qxd5 Nc3 Qd8 Nf3 e5 Nxe5 Nf6 Nf3 Be7`. Inspect
 ## Promotion
 
 Choose a queen, rook, bishop or knight when your pawn reaches the last rank. Escape dismisses the chooser without moving. To see both Sovereigns grant a promotion, play `a4 h5 a5 h4 a6 h3 axb7 hxg2` in a new match, switch to Epic, then enter `b7a8q` and `g2h1n` separately in Match log. Wait for each scene to finish.
+
+## River cities
+
+In Throne, look under the sun for two arched crossings, moving water and a waterfall below the central settlement. Flip the board and check the cliff bases on both edges. In Mortal, turn toward the river and walk between files to check parallax. Reduced motion freezes the water along with the flock.
+
+The formation worker calls buildValley in src/world/valley.ts. The fourth corner repeats the first by reference for a triangular cap. Negative UV x tags in hosts.ts select rock (-3), masonry (-4), windows (-5), river (-6) and cascades (-7). The vertex shader turns these vertices with the seated player. Keep bridge shadows in the river shader aligned with the two deck depths when editing the channel.
