@@ -185,7 +185,7 @@ export async function createCourt(
       return part;
     }
     const infantry =
-      key[1] === "p"
+      key[1] === "p" || key[1] === "r"
         ? {
             guard: joint("Guard", torso!),
             legs: ["Left", "Right"].map((side) => {

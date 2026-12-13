@@ -114,3 +114,9 @@ MotionScale tracks consecutive active frames only. Escaping or completing a shot
 Epic and Classic bishop captures use a rose window facing the incoming piece. Each of the 120 panes has a center encoded in vertex red and green and a deterministic spin seed in blue. One shader handles assembly, breakage and descent. Blitz uses the previous inscription. The horse leaves room for the ward and briefly recoils at impact. Keep the impact cue aligned with the beat in timing.ts.
 
 Reviewed Nxf5 and Nxf4 from the README. Reduced the radius and adjusted the angle after seeing the window cover the bishop. Chrome scheduled both glass and clash at the same audio time and cancelled the pending glass cue on skip. Passed type checks, lint, 51 unit tests, build and 23 Chrome tests. The ward is shared across attackers. Other encounters still need more individual reactions, particularly the rook and royal guard.
+
+## Sentinel
+
+Rooks share the infantry joint hierarchy, with longer legs, a braced torso and a separate heraldic guard. The court GLB is 4,525,608 bytes. The stride count is capped on long files, so boots can slide over long distances. Rook impacts in Classic and Epic dislodge a pool of 40 instanced stone chips unless glass takes priority or flashes are disabled. The king and rook now cross with the rook on the opponent-facing side regardless of camera.
+
+Reviewed Rxe5+ and O-O in Chrome using the README sequences. Updated an older direction assertion that put the rook behind White's king and preserved its separation requirement. Verified both sides, both castle directions, both seats, impact cleanup and subdued effects. Passed 56 unit tests, type checks, lint, production build and 23 Chrome tests. The king and supporting formations still need their own footwork.

@@ -43,6 +43,8 @@ For a cavalry close-up, play `Nf3 e5` and set Epic before `Nxe5`. Look for folde
 
 To see the bishop's stained-glass ward, play `Nf3 d6 Nd4 Bf5`, select Epic, then play `Nxf5`. Try `d3 Nf6 Bf4 Nd5 a3 Nxf4` from a fresh game for Dawn's gold glass. Classic shortens the sequence. Blitz keeps the simpler glint. Disabling flashes hides the panes and the effects volume controls the glass sound.
 
+For an Epic rook capture, play `a4 d5 Ra3 e5 Re3 Nc6` then `Rxe5+`. Check the stance before contact and the stone chips after it. For castling, play `e4 e5 Nf3 Nc6 Bc4 Bc5` then `O-O`. The rook should pass on the side facing the opposing army from either camera. Rook legs use the same walking solver as pawns with two 0.18 tile links.
+
 For an infantry close-up, play `e4 d5` and set Epic before `exd5`. The defender should lift the shield and brace before contact. Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev --infantry` to measure an en passant interception followed by captures from both sides. The pawn solver in `src/direction/infantry.ts` assumes two equal leg segments of 0.12 tile each. Keep the hip, knee and ankle pivots in `tools/build_scene.py` aligned with those dimensions.
 
 In **Throne** view the distant Sovereign loads on demand. Flip the board to see the other civilization. The script constructs separate head and mantle meshes around a shared neck pivot. Dawn overlooks domed sanctuaries and Veil overlooks spires. In the Mask and Court meshes, RGB carries pigment and zero vertex alpha identifies cloth for the shader. Keep the depth pass to prevent the back of the mantle from showing through the mist.

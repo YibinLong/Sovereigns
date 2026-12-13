@@ -225,6 +225,28 @@ def infantry(root):
     finish(side+role+'Body',root)
 
 
+def sentinel(root):
+    # Hip, knee and ankle pivots use two .18 links for the heavier gait.
+    for s in (-1,1):
+        x=.113*s
+        name=side+role+('Left' if s<0 else 'Right')
+        loft(iron,[(.292,.056,.068,0),(.341,.077,.087,0),
+                   (.419,.081,.092,0),(.508,.072,.079,0)],x)
+        finish(name+'Thigh',root,(x,0,.495))
+        loft(armor,[(.124,.053,.05,0),(.188,.056,.074,0),
+                    (.26,.078,.087,-.014),(.319,.068,.075,0)],x)
+        solid(trim,(x,0,.272),(.159,.184,.023),12)
+        solid(armor,(x,.033,.315),(.167,.17,.12),8,.82)
+        solid(trim,(x,.115,.314),(.074,.034,.072),4,.72)
+        finish(name+'Shin',root,(x,0,.315))
+        loft(iron,[(.095,.074,.114,.04),(.124,.077,.114,.04),
+                   (.149,.073,.102,.034),(.17,.056,.064,0)],x)
+        finish(name+'Boot',root,(x,0,.135))
+    loft(cloth,[(.365,.215,.154,0),(.478,.201,.138,0),(.552,.174,.111,0)],count=24,folds=.08)
+    loft(trim,[(.375,.217,.156,0),(.394,.214,.154,0)],count=24,folds=.08)
+    finish(side+role+'Body',root)
+
+
 def mantle(width, hem, depth):
     # Pleats flare away from the back. A contrasting border follows the hem.
     y = -.096-depth
@@ -369,20 +391,23 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         if role=='n':
             horse(root)
             mantle(.132,.501,.082)
+        elif role=='r':
+            sentinel(root)
+            mantle(.219,.307,.102)
         elif role=='p':
             infantry(root)
             mantle(.139,.249,.063)
         else:
             for s in (-1,1):
-                x=s*(.124 if role=='r' else .082)
+                x=s*.082
                 rod(armor,(x,.006,.105),(x*.8,0,.326+dz),.056,.082)
                 solid(armor,(x,.041,.114),(.125,.184,.067),8,.88)
-            w=dict(p=.132,r=.231,b=.165,q=.215,k=.183)[role]
+            w=dict(b=.165,q=.215,k=.183)[role]
             loft(cloth,[(.153,w,w*.86,0),(.205,w*.985,w*.84,0),(.36+dz,.104,.09,0)],count=24,folds=.1)
             loft(trim,[(.161,w*1.01,w*.87,0),(.181,w,w*.865,0)],count=24,folds=.1)
             if role=='k':
                 finish(side+role+'Body',root)
-            mantle(dict(p=.146,r=.217,b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
+            mantle(dict(b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
 
         width=.207 if role=='r' else .118
         loft(armor,[(.308+dz,width,.095,0),(.38+dz,width*.91,.098,0),
@@ -405,9 +430,21 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         regalia()
         if role=='r':
             shoulder(1,True)
+            for s in (-1,1):
+                for i in range(3):
+                    part(trim,s*.341,.083-i*.083,.515,.018,.049,.078,6)
+                part(cloth,s*.342,0,.557,.019,.23,.018,8)
+            finish(side+role+'Torso',root,(0,0,.495))
+            for s in (-1,1):
+                rod(armor,(s*.209,.012,.379+dz),(s*.166,.168,.365+dz),.063,.077,10)
+                part(trim,s*.185,.113,.367,.142,.072,.145,10)
             part(trim,0,.182,.31,.398,.084,.489,8,.92)
             part(armor,0,.205,.31,.356,.083,.45,8,.92)
             part(cloth,0,.243,.31,.146,.036,.379,6)
+            emblem(0,.266,.31+dz,.098,.019)
+            for s in (-1,1):
+                for i in range(5):
+                    part(trim,s*.139,.238,.142+i*.082,.026,.024,.026,6)
         elif role=='p':
             finish(side+role+'Torso',root,(0,0,.375))
             shoulder(-1)
@@ -418,7 +455,9 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             for s in (-1,1):
                 for i in range(4):
                     part(trim,-.117+s*(.074+.012*i),.215,.354+i*.055,.014,.018,.014,6)
-        if role=='p':
+        if role=='r':
+            finish(side+role+'Guard',root,(0,0,.676))
+        elif role=='p':
             finish(side+role+'Guard',root,(-.165,0,.51+dz))
         elif role in 'kn':
             finish(side+role+'Torso',root,(0,0,.329+dz))

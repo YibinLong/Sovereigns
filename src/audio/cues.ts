@@ -50,6 +50,9 @@ export function cues(e: Accepted, mode: Pace): Cue[] {
     if (e.capture) add(Math.max(0.01, when - 0.32), "gust");
   }
   if (e.rookMove) add(when * 0.48, "march", 0.72);
+  if (duration > 0.48 && e.rookMove) add(duration * 0.9, "rumble", 0.51);
+  if (duration > 0.48 && e.capture && e.san.startsWith("R"))
+    add(when, "rumble", 0.8);
   add(when, e.capture ? "clash" : "march");
   if (duration > 0.48 && e.capture?.piece.type === "b")
     add(when, "glass", 0.78);

@@ -34,6 +34,7 @@ export function rest(unit: Actor) {
   if (unit.infantry) {
     unit.infantry.guard.rotation.setAll(0);
     unit.infantry.guard.position.y = 0.181;
+    unit.infantry.guard.position.z = 0;
     for (const { thigh, shin, boot } of unit.infantry.legs) {
       for (const joint of [thigh, shin, boot]) joint.rotation.setAll(0);
     }
@@ -192,6 +193,8 @@ export function direct(
             shortest(exitYaw - yaw) * ease(travel / 0.18) * turning;
         }
         infantryPose(unit, travel, length, ground, windUp, strike, 0);
+        if (unit.role === "r")
+          unit.root.position.addInPlace(normal.scale(0.16 * strike));
       }
       if (unit.arm) {
         unit.arm.position.z = -0.18 * strike;
@@ -269,15 +272,37 @@ export function direct(
             victim.body.rotation.x = -0.09 * brace + 0.23 * fall;
           } else victim.arm.rotation.x = -0.52 * windUp;
         }
-        if (flashes && !glass) fx.burst(impact, flare);
+        if (flashes && !glass) {
+          if (unit.role === "r" && !fast) fx.rubble(impact, normal, flare);
+          else fx.burst(impact, flare);
+        }
       }
       if (rook && rookMove) {
-        const r = ease((t - 0.11) / 0.89);
-        rook.root.position.copyFrom(
-          Vector3.Lerp(center(rookMove.from), center(rookMove.to), r),
+        // The sentinel crosses on the side facing the opposing army.
+        const forward = unit.color === "w" ? -1 : 1;
+        const screen = ease(t / 0.32) * (1 - ease((t - 0.72) / 0.28));
+        const r = ease((t - 0.04) / 0.88);
+        const start = center(rookMove.from),
+          end = center(rookMove.to);
+        const path = end.x - start.x;
+        rook.root.position.copyFrom(Vector3.Lerp(start, end, r));
+        rook.root.position.z += forward * 0.36 * screen;
+        unit.root.position.z -= forward * 0.35 * screen;
+        rook.root.rotation.y =
+          rook.yaw + Math.sign(path) * forward * 1.18 * screen;
+        infantryPose(
+          rook,
+          r * Math.abs(path),
+          Math.abs(path),
+          ground,
+          screen,
+          0,
+          0,
         );
-        rook.root.position.z += sign * 0.48 * Math.sin(r * Math.PI);
-        unit.root.position.z -= sign * 0.35 * stride;
+        unit.base.setEnabled(ground < 0.5);
+        unit.body.position.y -= 0.081 * ground;
+        if (unit.torso) unit.torso.rotation.x = -0.17 * screen;
+        if (unit.arm) unit.arm.rotation.x = 0.26 * screen;
       }
       if (directed && combat) {
         // Hold both combatants in frame while the mount clears the intervening rank.
