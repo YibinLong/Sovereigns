@@ -1,3 +1,4 @@
+import { settledBoard } from "./settled";
 import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 1152, height: 720 } });
@@ -43,7 +44,7 @@ test("cancel a promotion, then skip on either side of the reveal and reload", as
   await expect(turn).toHaveText("Dawn to move");
   const board = () =>
     page.screenshot({ clip: { x: 270, y: 125, width: 620, height: 480 } });
-  const settled = await board();
+  const settled = await settledBoard(page);
   await page.reload();
   await expect(turn).toHaveText("Dawn to move", { timeout: 15000 });
   await expect.poll(async () => settled.equals(await board())).toBe(true);

@@ -438,6 +438,7 @@ export async function createCourt(
   scene.executeWhenReady(() => {
     dirty = true;
   });
+  let horizonDrawn = false;
   engine.runRenderLoop(() => {
     if (canvas.dataset.view === "map") return;
     const now = performance.now();
@@ -458,6 +459,20 @@ export async function createCourt(
       retinue.idle(preferences.reduced ? 0 : now);
     scene.render();
     dirty = !scene.isReady();
+    if (
+      sovereigns &&
+      viewpoint.mode !== "general" &&
+      !dirty &&
+      !canvas.dataset.horizon
+    ) {
+      // Compile readiness can first become true at the end of a frame.
+      // Draw once with the compiled variants before signalling readiness.
+      if (horizonDrawn) canvas.dataset.horizon = "ready";
+      else {
+        horizonDrawn = true;
+        dirty = true;
+      }
+    }
   });
   async function ready() {
     // Compile material variants for the instantiated formation before accepting orders.
