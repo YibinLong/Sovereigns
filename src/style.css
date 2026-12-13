@@ -170,11 +170,36 @@ dialog {
 dialog::backdrop {
   background: #0609118c;
 }
-#mixer label {
+#mixer {
+  width: min(390px, 95vw);
+  max-height: 92vh;
+}
+#mixer small {
+  color: #e8c388;
+  border-bottom: 1px solid #e1c68d42;
+  padding-bottom: 9px;
+  margin: 22px 0 16px;
+  text-align: left;
+}
+#mixer input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#motion-source {
+  font: 13px system-ui;
+  color: #e8c388;
+  text-align: left;
+}
+#mixer label:not([hidden]) {
   display: flex;
+  text-align: left;
+  align-items: center;
+  font: 14px system-ui;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   accent-color: #d7b777;
 }
 h2 {

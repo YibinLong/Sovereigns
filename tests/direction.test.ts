@@ -73,6 +73,59 @@ for (const role of ["p", "q", "b"]) {
     },
   );
 }
+test("camera and flash choices are independent of attack timing and motion", () => {
+  const engine = new NullEngine();
+  try {
+    const scene = new Scene(engine);
+    const home = new Vector3(0, 8, 5);
+    const cam = new FreeCamera("general", home.clone(), scene);
+    const fx = effects(scene);
+    const unit: Actor = {
+      root: new TransformNode("root", scene),
+      body: new TransformNode("body", scene),
+      base: new TransformNode("base", scene),
+      role: "q",
+      color: "w",
+      yaw: 0,
+    };
+    const victim: Actor = {
+      ...unit,
+      root: new TransformNode("target", scene),
+      base: new TransformNode("targetBase", scene),
+      role: "p",
+      color: "b",
+    };
+    const event = new Match("4k3/8/3p4/4Q3/8/8/8/4K3 w - - 0 2").play({
+      from: "e5",
+      to: "d6",
+      id: "0",
+      expectedPly: 0,
+    });
+    for (const directed of [true, false])
+      for (const flashes of [true, false]) {
+        const shot = direct(
+          event,
+          new Map([
+            ["e5", unit],
+            ["d6", victim],
+          ]),
+          cam,
+          fx,
+          "Epic",
+          { directed, flashes },
+        );
+        shot.frame(0.61);
+        expect(shot.duration).toBe(3800);
+        expect(victim.root.position.y).toBeGreaterThan(0);
+        expect(cam.position.equals(home)).toBe(!directed);
+        for (const name of ["Radiance", "Script", "shock", "ember"])
+          expect(scene.getMeshByName(name)?.isEnabled()).toBe(flashes);
+        shot.reset();
+      }
+  } finally {
+    engine.dispose();
+  }
+});
 test("skipping a cavalry charge resets the camera, leg joints and base", () => {
   const engine = new NullEngine();
   try {

@@ -54,7 +54,10 @@ void main(){
  gl_FragColor=vec4(result,fade);
 }`;
 
-export async function makeSovereigns(scene: Scene) {
+export async function makeSovereigns(
+  scene: Scene,
+  preferences: { readonly reduced: boolean },
+) {
   // Defer GPU resource creation until both parts of the horizon are ready.
   const [bytes, geometry] = await Promise.all([
     fetch("/sovereigns.glb").then(async (response) => {
@@ -94,7 +97,6 @@ export async function makeSovereigns(scene: Scene) {
     }
     return { mask, court, cloth };
   });
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reaction = -Infinity;
   let weight = 0;
   let activeIndex = -1;
@@ -168,7 +170,7 @@ export async function makeSovereigns(scene: Scene) {
       cloth.setFloat("eclipse", sink);
     },
     acknowledge(ply: number, capture: boolean, check: boolean) {
-      if (activeIndex < 0 || reduced.matches) return;
+      if (activeIndex < 0 || preferences.reduced) return;
       const ordered = ply % 2 === activeIndex;
       if (!ordered && !capture && !check) return;
       weight = ordered ? 0.068 : check ? 0.13 : -0.052;
@@ -176,7 +178,7 @@ export async function makeSovereigns(scene: Scene) {
     },
     tick(now: number) {
       if (activeIndex < 0 || document.hidden) return false;
-      const ambient = !reduced.matches && now - lastFrame >= 1000 / 25;
+      const ambient = !preferences.reduced && now - lastFrame >= 1000 / 25;
       if (ambient) {
         lastFrame = now;
         hosts?.tick(now / 1000);
@@ -184,7 +186,7 @@ export async function makeSovereigns(scene: Scene) {
       }
       if (reaction === -Infinity) return ambient;
       const phase = Math.min(1, (now - reaction) / 2100);
-      const tilt = reduced.matches
+      const tilt = preferences.reduced
         ? 0
         : weight * Math.sin(phase * Math.PI) ** 2;
       gods[activeIndex].mask.rotation.x = tilt;

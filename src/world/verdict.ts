@@ -105,6 +105,7 @@ export function verdict(scene: Scene, camera: FreeCamera) {
     state: Extract<RoyalState, { kind: "surrender" }>,
     actors: Map<Square, Actor>,
     t: number,
+    flashes: boolean,
   ) {
     const { x, z } = coordinates(state.king);
     const sign = state.loser === "w" ? 1 : -1;
@@ -130,6 +131,7 @@ export function verdict(scene: Scene, camera: FreeCamera) {
       z - sign * (1.97 - 0.21 * approach),
     );
     camera.setTarget(new Vector3(x - sign * 0.48, 0.69 - 0.12 * approach, z));
+    if (!flashes) return;
     motes.forEach((m, i) => {
       const a = i * 2.39996 + 0.44 * t;
       const life = (t + i * 0.61803) % 1;

@@ -2,6 +2,7 @@ import { RemoteSession, createRoom, roomId } from "./session/remote";
 import { pace } from "./direction/timing";
 import "./style.css";
 import { installAudio } from "./audio/mixer";
+import { installPreferences } from "./preferences";
 import { installLog, label } from "./journal";
 import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
@@ -11,15 +12,20 @@ import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {
   const audio = installAudio();
+  const preferences = installPreferences(!!roomId);
   const session = new LocalSession();
   const remote = roomId ? new RemoteSession(roomId, onRoom) : undefined;
   let match = remote?.game ?? session.game;
   let concluded = !!match.result;
   let selected: Square | undefined;
   let ready = false;
-  const court = await createCourt(document.querySelector("canvas")!, (s) => {
-    if (ready) select(s);
-  });
+  const court = await createCourt(
+    document.querySelector("canvas")!,
+    preferences,
+    (s) => {
+      if (ready) select(s);
+    },
+  );
   court.sync(match);
   await court.ready();
   ready = true;
@@ -45,6 +51,7 @@ async function boot() {
   });
   canvas.addEventListener("settled", () => {
     skip.hidden = true;
+    orientForTurn();
   });
   canvas.addEventListener("interrupted", audio.cancel);
   window.addEventListener("keydown", (event) => {
@@ -73,13 +80,13 @@ async function boot() {
     notice.hidden = !message;
     notice.textContent = message;
     const mode =
-      (animate || declaration) &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
+      (animate || declaration) && !preferences.reduced
         ? pace(tempo.value)
         : "Instant";
     court.sync(match, mode, declaration);
     audio.update(match, animate, mode, flip, !remote || !first);
     selected = undefined;
+    if (skip.hidden) orientForTurn();
   }
   function submit(intent: MoveIntent) {
     if (remote) {
@@ -170,7 +177,18 @@ async function boot() {
   };
   let flip = false;
   let perspective: Perspective = "general";
+  function orientForTurn() {
+    if (!preferences.alternate || match.result || flip === (match.turn === "b"))
+      return;
+    flip = match.turn === "b";
+    show(perspective);
+  }
+  preferences.changed = () => {
+    court.skip();
+    orientForTurn();
+  };
   function show(next: Perspective) {
+    court.skip();
     perspective = next;
     for (const id of views)
       document
@@ -183,6 +201,7 @@ async function boot() {
     document.querySelector<HTMLButtonElement>("#" + id)!.onclick = () =>
       show(id);
   document.querySelector<HTMLButtonElement>("#flip")!.onclick = () => {
+    court.skip();
     flip = !flip;
     show(perspective);
   };

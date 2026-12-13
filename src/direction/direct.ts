@@ -46,6 +46,7 @@ export function direct(
   camera: FreeCamera,
   fx: ReturnType<typeof effects>,
   mode: Pace,
+  { directed = mode === "Epic", flashes = true } = {},
 ) {
   const { move, capture, rookMove } = event;
   const unit = actors.get(move.from)!;
@@ -130,14 +131,15 @@ export function direct(
         if (spell) {
           const rise = ease((t - 0.055) / 0.27);
           const decay = 1 - ease(flare / 0.8);
-          fx.magic.show(
-            impact,
-            magic ? unit.color : victim.color,
-            t,
-            rise * decay,
-            strike * 0.31,
-            ward ? 1 : 0.77,
-          );
+          if (flashes)
+            fx.magic.show(
+              impact,
+              magic ? unit.color : victim.color,
+              t,
+              rise * decay,
+              strike * 0.31,
+              ward ? 1 : 0.77,
+            );
           unit.body.position.y += force * 0.17 * windUp;
           unit.body.rotation.y = force * (0.42 * windUp - 0.37 * strike);
           if (magic) unit.base.setEnabled(unit.body.position.y < 0.04);
@@ -152,7 +154,7 @@ export function direct(
         victim.root.scaling.setAll(1 - ease((fall - 0.35) / 0.65));
         victim.base.setEnabled(fall === 0 && lift < 0.01);
         if (victim.arm) victim.arm.rotation.x = -0.52 * windUp;
-        fx.burst(impact, flare);
+        if (flashes) fx.burst(impact, flare);
       }
       if (rook && rookMove) {
         const r = ease((t - 0.11) / 0.89);
@@ -162,7 +164,7 @@ export function direct(
         rook.root.position.z += sign * 0.48 * Math.sin(r * Math.PI);
         unit.root.position.z -= sign * 0.35 * stride;
       }
-      if (mode === "Epic" && combat) {
+      if (directed && combat) {
         // Hold both combatants in frame while the mount clears the intervening rank.
         const follow = knight
           ? unit.root.position.subtract(impact).scale(0.46 * leap)

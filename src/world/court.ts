@@ -24,11 +24,13 @@ import "@babylonjs/loaders/glTF/2.0";
 import "@babylonjs/loaders/glTF/glTFFileLoader";
 import { SQUARES, type Square } from "chess.js";
 import type { Match } from "../core/match";
+import type { Preferences } from "../preferences";
 import { coordinates, squareAt } from "./grid";
 import { Viewpoint, installNavigation, type Perspective } from "./perspective";
 
 export async function createCourt(
   canvas: HTMLCanvasElement,
+  preferences: Preferences,
   select: (s: Square) => void,
 ) {
   let active:
@@ -38,7 +40,6 @@ export async function createCourt(
         settle: () => void;
       }
     | undefined;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function skip() {
     if (active) canvas.dispatchEvent(new Event("interrupted"));
     finish();
@@ -51,7 +52,6 @@ export async function createCourt(
     dirty = true;
     canvas.dispatchEvent(new Event("settled"));
   }
-  reduced.addEventListener("change", skip);
   const engine = new Engine(canvas, true, { alpha: true });
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -80,7 +80,7 @@ export async function createCourt(
   function loadHorizon() {
     if (!sovereigns && !loadingGods) {
       loadingGods = true;
-      void makeSovereigns(scene)
+      void makeSovereigns(scene, preferences)
         .then((loaded) => {
           sovereigns = loaded;
           loaded.view(viewpoint.mode, viewpoint.flip, defeated);
@@ -238,7 +238,9 @@ export async function createCourt(
           spare.root.setEnabled(false);
       retinue.dress(actors, viewpoint.mode === "mortal");
     }
-    const animate = mode !== "Instant" && !reduced.matches;
+    const animate = mode !== "Instant" && !preferences.reduced;
+    const directed = mode === "Epic" && !preferences.fixed;
+    const flashes = !preferences.subdued;
     const move =
       last &&
       animate &&
@@ -248,12 +250,13 @@ export async function createCourt(
         : undefined;
     const response =
       (move || declaration) && animate ? responseDuration(royal, mode) : 0;
-    const cinematic =
-      response > 0 && mode === "Epic" && royal?.kind === "surrender";
+    const cinematic = response > 0 && directed && royal?.kind === "surrender";
     const ascend = move?.move.promotion ? ascensionMs[mode] : 0;
-    if (cinematic || (ascend && mode === "Epic")) loadHorizon();
+    if (cinematic || (ascend && directed)) loadHorizon();
     if (move) sovereigns?.acknowledge(move.ply, !!move.capture, move.check);
-    const action = move ? direct(move, actors, camera, fx, mode) : undefined;
+    const action = move
+      ? direct(move, actors, camera, fx, mode, { directed, flashes })
+      : undefined;
     const travel = action?.duration ?? 0;
     const duration = travel + ascend + response;
     let arrived = false;
@@ -272,7 +275,7 @@ export async function createCourt(
       delete canvas.dataset.promotion;
       fx.clear();
       viewpoint.apply(camera, engine.getAspectRatio(camera));
-      if (mode === "Epic") sovereigns?.view(viewpoint.mode, viewpoint.flip);
+      if (directed) sovereigns?.view(viewpoint.mode, viewpoint.flip);
       settle();
     }
     function finalPosition() {
@@ -314,24 +317,24 @@ export async function createCourt(
             if (phase >= revealAt) arrive();
             const unit = actors.get(arrived ? to : from)!;
             canvas.dataset.promotion = unit.role;
-            if (mode === "Epic") {
+            if (directed) {
               for (const actor of actors.values()) {
                 actor.base.setEnabled(false);
                 actor.body.position.y = -0.081;
               }
               sovereigns?.bless(unit.color, unit.root.position.x, phase);
             }
-            promote(unit, phase, camera, fx, mode === "Epic");
+            promote(unit, phase, camera, fx, { directed, flashes });
             return;
           }
           finishPromotion();
           if (!royal || !response) return;
           const progress = (elapsed - travel - ascend) / response;
           royalPose(royal, actors, progress);
-          if (!cinematic) ceremony.display(royal, progress);
+          if (!cinematic) ceremony.display(royal, flashes ? progress : 1);
           if (cinematic && royal.kind === "surrender") {
             canvas.dataset.ceremony = "surrender";
-            ceremony.tableau(royal, actors, progress);
+            ceremony.tableau(royal, actors, progress, flashes);
             sovereigns?.surrender(
               royal.loser,
               coordinates(royal.king).x,
@@ -346,7 +349,9 @@ export async function createCourt(
   }
   canvas.addEventListener("click", (e) => {
     if (exploring()) return;
+    const orientation = viewpoint.flip;
     skip();
+    if (orientation !== viewpoint.flip) return;
     camera.getViewMatrix(true);
     for (const { root } of actors.values()) {
       root.computeWorldMatrix(true);
@@ -383,7 +388,8 @@ export async function createCourt(
     }
     const ambient = sovereigns?.tick(now);
     if (!ambient && !dirty) return;
-    if (viewpoint.mode === "mortal") retinue.idle(reduced.matches ? 0 : now);
+    if (viewpoint.mode === "mortal")
+      retinue.idle(preferences.reduced ? 0 : now);
     scene.render();
     dirty = !scene.isReady();
   });
