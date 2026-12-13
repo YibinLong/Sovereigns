@@ -75,7 +75,10 @@ try {
       );
     });
   });
-  for (const move of ["Nf3", "e5", "Nxe5", "d6", "Nxf7"]) {
+  const sequence = process.argv.includes("--infantry")
+    ? ["e4", "a6", "e5", "d5", "exd6", "cxd6", "d4", "e5", "dxe5"]
+    : ["Nf3", "e5", "Nxe5", "d6", "Nxf7"];
+  for (const move of sequence) {
     const capture = move.includes("x");
     await page.selectOption("#pace", capture ? "Epic" : "Instant");
     await page.click("#journal");

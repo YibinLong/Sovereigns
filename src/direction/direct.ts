@@ -6,11 +6,13 @@ import { coordinates } from "../world/grid";
 import type { Accepted } from "../core/match";
 import { beat, ease, clamp, contactGap, timings, type Pace } from "./timing";
 import type { effects } from "./effects";
+import { infantryPose, type Infantry } from "./infantry";
 
 export type Actor = {
   root: TransformNode;
   arm?: TransformNode;
   torso?: TransformNode;
+  infantry?: Infantry;
   mount?: {
     neck: TransformNode;
     tail: TransformNode;
@@ -29,6 +31,13 @@ export function rest(unit: Actor) {
   unit.torso?.rotation.setAll(0);
   unit.body.position.setAll(0);
   unit.base.setEnabled(true);
+  if (unit.infantry) {
+    unit.infantry.guard.rotation.setAll(0);
+    unit.infantry.guard.position.y = 0.181;
+    for (const { thigh, shin, boot } of unit.infantry.legs) {
+      for (const joint of [thigh, shin, boot]) joint.rotation.setAll(0);
+    }
+  }
   if (unit.mount) {
     unit.mount.neck.rotation.setAll(0);
     unit.mount.tail.rotation.setAll(0);
@@ -166,6 +175,24 @@ export function direct(
                   lift);
         });
       }
+      const ground = ease(t / 0.09) * (1 - ease((t - 0.91) / 0.09));
+      if (unit.infantry) {
+        const approach = distance - contactGap;
+        const closing = combat && advance * distance >= approach - 1e-6;
+        const exit = intercept
+          ? Math.hypot(contactGap, to.z - from.z)
+          : contactGap;
+        const length = combat ? (closing ? exit : approach) : distance;
+        const travel = closing
+          ? ((advance * distance - approach) * exit) / contactGap
+          : advance * distance;
+        if (intercept && closing) {
+          const exitYaw = Math.atan2(-normal.x * contactGap, from.z - to.z);
+          unit.root.rotation.y +=
+            shortest(exitYaw - yaw) * ease(travel / 0.18) * turning;
+        }
+        infantryPose(unit, travel, length, ground, windUp, strike, 0);
+      }
       if (unit.arm) {
         unit.arm.position.z = -0.18 * strike;
         unit.arm.rotation.x = knight
@@ -201,6 +228,17 @@ export function direct(
         victim.root.position.y = lift - 0.23 * fall;
         victim.root.scaling.setAll(1 - ease((fall - 0.35) / 0.65));
         victim.base.setEnabled(fall === 0 && lift < 0.01);
+        if (victim.infantry)
+          infantryPose(
+            victim,
+            0,
+            1,
+            ground,
+            Math.max(windUp, strike) * (1 - fall),
+            0,
+            fall,
+            true,
+          );
         if (victim.arm) victim.arm.rotation.x = -0.52 * windUp;
         if (flashes) fx.burst(impact, flare);
       }
