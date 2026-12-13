@@ -316,6 +316,8 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             w=dict(p=.132,r=.231,b=.165,q=.215,k=.183)[role]
             loft(cloth,[(.153,w,w*.86,0),(.205,w*.985,w*.84,0),(.36+dz,.104,.09,0)],count=24,folds=.1)
             loft(trim,[(.161,w*1.01,w*.87,0),(.181,w,w*.865,0)],count=24,folds=.1)
+            if role=='k':
+                finish(side+role+'Body',root)
             mantle(dict(p=.146,r=.217,b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
 
         width=.207 if role=='r' else .118
@@ -348,7 +350,10 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             for s in (-1,1):
                 for i in range(4):
                     part(trim,-.117+s*(.074+.012*i),.215,.354+i*.055,.014,.018,.014,6)
-        finish(side+role+'Body',root)
+        if role=='k':
+            finish(side+role+'Torso',root,(0,0,.329+dz))
+        else:
+            finish(side+role+'Body',root)
         if role=='r':
             continue
         shoulder(1)

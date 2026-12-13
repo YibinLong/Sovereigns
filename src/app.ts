@@ -14,6 +14,7 @@ async function boot() {
   const session = new LocalSession();
   const remote = roomId ? new RemoteSession(roomId, onRoom) : undefined;
   let match = remote?.game ?? session.game;
+  let concluded = !!match.result;
   let selected: Square | undefined;
   let ready = false;
   const court = await createCourt(document.querySelector("canvas")!, (s) => {
@@ -53,17 +54,30 @@ async function boot() {
     else court.skip();
   });
   function render(animate = false) {
-    if (animate && perspective === "mortal") show("general");
+    const declaration =
+      !animate && !concluded && !!match.result && (!remote || !first);
+    concluded = !!match.result;
+    if ((animate || declaration) && perspective === "mortal") show("general");
+    const ending = document.querySelector<HTMLElement>("#ending")!;
+    const reason = match.result?.reason;
+    ending.hidden = reason !== "checkmate" && reason !== "resignation";
+    ending.textContent =
+      reason === "checkmate"
+        ? "Checkmate"
+        : reason === "resignation"
+          ? "Resignation"
+          : "";
     status.value = label(match.result, match);
     const notice = document.querySelector<HTMLElement>("#notice")!;
     const message = remote?.notice ?? session.notice;
     notice.hidden = !message;
     notice.textContent = message;
     const mode =
-      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
+      (animate || declaration) &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
         ? pace(tempo.value)
         : "Instant";
-    court.sync(match, mode);
+    court.sync(match, mode, declaration);
     audio.update(match, animate, mode, flip, !remote || !first);
     selected = undefined;
   }

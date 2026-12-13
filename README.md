@@ -85,3 +85,9 @@ Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev` with
 ## Throne reserves
 
 Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. First entry into Throne or Mortal downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.
+
+## Check and endings
+
+A red and gold seal marks the checked king. Brackets mark every attacker. The king turns toward one of them. Epic plays a short surrender after checkmate or resignation. Classic and Blitz keep the camera on the board for the bow. Both kings acknowledge a draw. Use Skip or Escape to settle immediately. Instant and reduced motion go directly to the final position.
+
+To see both endings, set Epic and enter moves through Match log. Try `f3 e5 g4 Qh4#` for a Veil victory or `e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#` for Dawn. Enter one move at a time. The log can interrupt the previous animation.

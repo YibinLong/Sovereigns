@@ -45,7 +45,9 @@ export function cues(e: Accepted, mode: Pace): Cue[] {
   if (e.rookMove) add(when * 0.48, "march", 0.72);
   add(when, e.capture ? "clash" : "march");
   if (e.move.promotion) add(duration * 0.76, "crown");
-  if (e.result) add(when + 0.19, "winner" in e.result ? "victory" : "truce");
-  else if (e.check) add(when + 0.09, "check");
+  if (e.result) {
+    if (mode === "Epic" && "winner" in e.result) add(duration, "rumble", 0.75);
+    add(duration + 0.12, "winner" in e.result ? "victory" : "truce");
+  } else if (e.check) add(when + 0.09, "check");
   return sequence;
 }

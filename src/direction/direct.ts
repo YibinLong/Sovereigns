@@ -10,6 +10,7 @@ import type { effects } from "./effects";
 export type Actor = {
   root: TransformNode;
   arm?: TransformNode;
+  torso?: TransformNode;
   legs?: TransformNode[];
   body: TransformNode;
   base: TransformNode;
@@ -21,6 +22,7 @@ export function rest(unit: Actor) {
   unit.root.rotation.set(0, unit.yaw, 0);
   unit.root.scaling.setAll(1);
   unit.body.rotation.setAll(0);
+  unit.torso?.rotation.setAll(0);
   unit.body.position.setAll(0);
   unit.base.setEnabled(true);
   unit.legs?.forEach((leg) => leg.rotation.setAll(0));
