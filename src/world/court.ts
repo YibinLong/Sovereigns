@@ -328,6 +328,13 @@ export async function createCourt(
       ? direct(move, actors, camera, fx, mode, { directed, flashes })
       : undefined;
     const travel = action?.duration ?? 0;
+    const formation =
+      directed && move?.capture
+        ? retinue.battle(
+            actors.get(move.move.from)!,
+            actors.get(move.capture.square)!,
+          )
+        : undefined;
     // Match has already passed the turn to the opponent. Snapshot the
     // ordering seat here so later network updates cannot change this pose.
     const nearOrder =
@@ -383,6 +390,7 @@ export async function createCourt(
               : 0;
           if (action && elapsed < travel) {
             action.frame(elapsed / travel);
+            formation?.(elapsed / travel);
             return;
           }
           if (ascend && move && action && elapsed < travel + ascend) {
@@ -392,6 +400,7 @@ export async function createCourt(
               promoting = true;
               action.frame(1);
               action.reset();
+              retinue.clear();
               if (move.capture)
                 actors.get(move.capture.square)?.root.setEnabled(false);
             }
@@ -418,6 +427,7 @@ export async function createCourt(
           if (cinematic && royal.kind === "surrender") {
             canvas.dataset.ceremony = "surrender";
             ceremony.tableau(royal, actors, progress, flashes);
+            retinue.surrender(actors.get(royal.king)!, progress);
             sovereigns?.surrender(
               royal.loser,
               coordinates(royal.king).x,
