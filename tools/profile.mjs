@@ -38,7 +38,7 @@ try {
     const ready = page.waitForResponse("**/sovereigns.glb");
     await page.click("#throne");
     assert((await ready).ok());
-    await page.waitForTimeout(1200);
+    await page.waitForSelector("canvas[data-horizon=ready]");
   }
   if (process.argv.includes("--steady")) {
     await page.click("#sound");
@@ -46,13 +46,41 @@ try {
     await page.keyboard.press("Escape");
   }
   // Measure animation-frame cadence only during capture, excluding setup and pause.
-  await page.evaluate(() => {
+  const idle = await page.evaluate(async (throne) => {
     const canvas = document.querySelector("canvas");
+    const gl = canvas.getContext("webgl2");
+    let draws = 0;
+    for (const method of [
+      "drawArrays",
+      "drawElements",
+      "drawArraysInstanced",
+      "drawElementsInstanced",
+    ]) {
+      const draw = gl[method].bind(gl);
+      gl[method] = (...args) => {
+        draws++;
+        return draw(...args);
+      };
+    }
+    const idleDraws = [];
+    if (throne) {
+      for (let n = 0; n < 240 && idleDraws.length < 12; n++) {
+        await new Promise(requestAnimationFrame);
+        if (draws) idleDraws.push(draws);
+        draws = 0;
+      }
+    }
     canvas.addEventListener("presenting", () => {
       const times = [];
+      const sizes = new Set();
+      const calls = [];
+      draws = 0;
       let frame;
       function sample(t) {
         times.push(t);
+        sizes.add(canvas.width + "x" + canvas.height);
+        if (draws) calls.push(draws);
+        draws = 0;
         frame = requestAnimationFrame(sample);
       }
       frame = requestAnimationFrame(sample);
@@ -66,15 +94,23 @@ try {
             .sort((a, b) => a - b);
           window.report = {
             frames: times.length,
+            buffers: [...sizes],
+            settled: canvas.width + "x" + canvas.height,
+            medianDraws: calls.sort((a, b) => a - b)[
+              Math.floor(calls.length / 2)
+            ],
+            medianMs: Number(gaps[Math.floor(0.5 * gaps.length)]?.toFixed(1)),
             fps: Math.round((1000 * gaps.length) / (times.at(-1) - times[0])),
-            p95Ms: +gaps[Math.floor(0.95 * gaps.length)].toFixed(1),
+            p95Ms: Number(gaps[Math.floor(0.95 * gaps.length)]?.toFixed(1)),
             over33ms: gaps.filter((g) => g > 33.5).length,
           };
         },
         { once: true },
       );
     });
-  });
+    return idleDraws;
+  }, process.argv.includes("--throne"));
+  if (idle.length) console.log({ idleDraws: idle });
   const sequence = process.argv.includes("--infantry")
     ? ["e4", "a6", "e5", "d5", "exd6", "cxd6", "d4", "e5", "dxe5"]
     : ["Nf3", "e5", "Nxe5", "d6", "Nxf7"];
@@ -94,6 +130,7 @@ try {
       });
       console.log(move, report);
       assert(report.frames > 1);
+      assert.equal(report.settled, "1920x1080");
     }
   }
   assert.deepEqual(errors, []);

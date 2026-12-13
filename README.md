@@ -97,6 +97,10 @@ The score uses seeded synthesis with no sample library. A dedicated browser work
 
 Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev` with the project Node toolchain. It opens a clean local match in Chrome at 1920 x 1080. It reports the renderer, first playable transfer and browser animation-frame cadence during two Epic knight captures. The optional URL defaults to the Vite preview on port 4173. The measurements cover callback timing, not GPU presentation or display latency.
 
+Add `--throne` to sample WebGL draw calls on twelve stationary frames before the first move. The profiler also counts calls per rendered frame during captures, reports the median and p95 callback gaps, lists the drawing buffer sizes used, and checks that each capture ends at full resolution. Compare runs with the same browser, viewport and GPU load. Other GPU-heavy applications can starve Chrome of rendering time.
+
+The 3D canvas can temporarily render at 80% or 62.5% of its normal width and height during sustained slow motion playback. It stays at least 600 pixels high when the viewport allows it. Controls and the map retain their CSS dimensions. Skipping or finishing restores the full board. To run a controlled slowdown and verify the next move, build first and run `npm run e2e -- resolution.spec.ts`.
+
 ## Throne reserves
 
 Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. First entry into Throne or Mortal downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.

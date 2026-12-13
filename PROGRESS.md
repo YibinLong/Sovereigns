@@ -102,3 +102,9 @@ Reviewed the Epic Nxe5 shot and both opening ranks in grayscale. Adjusted the cl
 Both pawn models now have a mobile torso, a shield arm and two legs with independent boots. Court export size is 4,351,880 bytes. The solver uses distance along the move. Captures separate the approach from the closing steps and en passant changes direction after contact. See README for playback commands. The stance widens during a brace, so some sliding remains while turning. The other ranks still need distinct movement.
 
 Passed type checks, lint, 46 unit tests, production build and 22 Chrome tests. Reviewed the opening board and Epic exd5 in Chrome. On a saturated RTX 3070 the new infantry profile recorded only 6 to 19 callbacks per second on Vite and 7 to 12 on the previous live build. Repeat without competing GPU load before drawing conclusions about the new rig. Investigate reducing rendering cost under load.
+
+## Adaptive rendering
+
+Stationary Throne frames reuse the board shadow map. Every dirty frame and all Mortal frames still update it. At 1280 by 720 the opening Throne scene went from 358 to 185 draw calls per stationary rendered frame across twelve samples. Reviewed paired screenshots. Keep the cache invalidation rule in sync with any new moving shadow casters.
+
+MotionScale tracks consecutive active frames only. Escaping or completing a shot restores the full canvas before the final pose. The profile tool samples actual WebGL calls, buffer sizes and callback intervals. Verified type checks, lint, 49 unit tests, build and 23 Chrome tests including a controlled slowdown, skip and immediate mouse move. A saturated RTX 3070 still showed multi-hundred-millisecond stalls at 1200 by 675. Reducing pixels does not guarantee recovery under external GPU contention. Further work should include sustained idle-GPU measurements and more varied close combat.
