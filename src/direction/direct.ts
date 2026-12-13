@@ -11,7 +11,11 @@ export type Actor = {
   root: TransformNode;
   arm?: TransformNode;
   torso?: TransformNode;
-  legs?: TransformNode[];
+  mount?: {
+    neck: TransformNode;
+    tail: TransformNode;
+    legs: { upper: TransformNode; lower: TransformNode }[];
+  };
   body: TransformNode;
   base: TransformNode;
   role: string;
@@ -25,7 +29,14 @@ export function rest(unit: Actor) {
   unit.torso?.rotation.setAll(0);
   unit.body.position.setAll(0);
   unit.base.setEnabled(true);
-  unit.legs?.forEach((leg) => leg.rotation.setAll(0));
+  if (unit.mount) {
+    unit.mount.neck.rotation.setAll(0);
+    unit.mount.tail.rotation.setAll(0);
+    for (const { upper, lower } of unit.mount.legs) {
+      upper.rotation.setAll(0);
+      lower.rotation.setAll(0);
+    }
+  }
   if (unit.arm) {
     unit.arm.rotation.setAll(0);
     unit.arm.position.z = 0;
@@ -88,7 +99,9 @@ export function direct(
       );
       const turning = ease(t / 0.19) * (1 - ease((t - 0.78) / 0.22));
       const stride = Math.sin(Math.PI * advance);
-      const phase = combat ? clamp(t / (mode === "Blitz" ? 0.35 : 0.45)) : t;
+      const fast = mode === "Blitz";
+      const touch = combat ? (fast ? 0.35 : 0.45) : 0.87;
+      const phase = clamp(t / touch);
       const leap = 4 * phase * (1 - phase);
       unit.root.position.copyFrom(Vector3.Lerp(from, to, advance));
       // En passant meets the opposing pawn on this rank before the
@@ -106,16 +119,51 @@ export function direct(
             ? 0.13
             : 0.046 * Math.abs(Math.sin(advance * distance * 8)));
       unit.body.rotation.x = knight
-        ? 0.32 * Math.sin(2 * Math.PI * phase) - 0.09 * strike
+        ? 0.32 * Math.sin(2 * Math.PI * phase) - 0.024 * strike
         : 0.03 * stride + 0.17 * windUp - 0.28 * strike;
       if (knight) {
-        unit.base.setEnabled(leap < 0.04);
-        unit.legs?.forEach((leg, i) => {
-          const reach =
-            i < 2
-              ? -0.78 + 1.48 * ease((phase - 0.37) / 0.42)
-              : -0.82 + 0.86 * ease((phase - 0.56) / 0.37);
-          leg.rotation.x = leap * (reach + (i % 2 ? 0.16 : -0.16));
+        // Pitch around the saddle, then absorb the landing through the knees.
+        const pitch = unit.body.rotation.x;
+        const land = Math.sin(Math.PI * clamp((t - touch) / 0.13));
+        const step = combat
+          ? ease((t - (fast ? 0.4 : 0.62)) / (fast ? 0.57 : 0.32))
+          : 0;
+        const lift = Math.sin(Math.PI * step);
+        const swing = Math.sin(4 * Math.PI * step) * lift;
+        const grounded = ease(t / 0.05) * (1 - ease((t - 0.94) / 0.06));
+        unit.base.setEnabled(grounded < 0.5);
+        unit.body.position.z = -0.448 * Math.sin(pitch);
+        unit.body.position.y +=
+          0.448 * (1 - Math.cos(pitch)) -
+          0.085 * grounded * (1 - leap) -
+          0.013 * land +
+          0.026 * Math.abs(swing);
+        if (unit.torso)
+          unit.torso.rotation.x =
+            -0.32 * leap - 0.6 * pitch - 0.14 * land - 0.12 * strike;
+        if (unit.mount) {
+          unit.mount.neck.rotation.x = 0.13 * leap - 0.29 * land + 0.09 * swing;
+          unit.mount.tail.rotation.x = 0.78 * leap + 0.24 * land + 0.19 * lift;
+        }
+        unit.mount?.legs.forEach(({ upper, lower }, i) => {
+          const fore = i < 2;
+          const side = i % 2 ? 1 : -1;
+          const diagonal = side * (fore ? 1 : -1);
+          const reach = fore
+            ? -0.92 + 0.58 * ease((phase - 0.43) / 0.4)
+            : 0.76 - 1.27 * ease((phase - 0.45) / 0.45);
+          const fold = fore ? 1.53 * (1 - ease((phase - 0.4) / 0.32)) : -0.64;
+          upper.rotation.x =
+            leap * (reach + side * 0.14) +
+            diagonal * 0.52 * swing +
+            (fore ? -0.42 : 0.23) * land;
+          lower.rotation.x =
+            leap * fold +
+            (fore ? 1 : -1) *
+              (0.78 * land +
+                0.74 *
+                  Math.max(0, diagonal * Math.cos(4 * Math.PI * step)) *
+                  lift);
         });
       }
       if (unit.arm) {

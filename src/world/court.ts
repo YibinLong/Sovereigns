@@ -167,21 +167,30 @@ export async function createCourt(
       if (torso) arm.position.subtractInPlace(torso.position);
       arm.parent = torso ?? body;
     }
-    const legs =
+    function joint(name: string, parent: Actor["body"]) {
+      const part = find(name);
+      if (!part) throw new Error("Missing horse joint " + name);
+      part.position.subtractInPlace(parent.position);
+      part.parent = parent;
+      return part;
+    }
+    const mount =
       key[1] === "n"
-        ? ["ForeL", "ForeR", "HindL", "HindR"].map((name) => {
-            const leg = find(name);
-            if (!leg) throw new Error("Missing horse joint " + name);
-            leg.parent = body;
-            return leg;
-          })
+        ? {
+            neck: joint("Neck", body),
+            tail: joint("Tail", body),
+            legs: ["ForeL", "ForeR", "HindL", "HindR"].map((name) => {
+              const upper = joint(name, body);
+              return { upper, lower: joint(name + "Lower", upper) };
+            }),
+          }
         : undefined;
     return {
       root: instance,
       body,
       arm,
       torso,
-      legs,
+      mount,
       base,
       // Turn the mounts in profile so the rider never masks the horse.
       yaw: instance.rotation.y + (key[1] === "n" ? 0.99 : 0),

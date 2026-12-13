@@ -90,3 +90,9 @@ Verified 43 unit tests and 22 Chrome tests. Inspected both sides and an order at
 Both distant Sovereigns now have asymmetric hands on draped sleeves, sculpted faces, layered collars and illuminated sanctuaries. The mask and court use vertex alpha for the fabric mask. Keep the shader depth prepass for overlapping translucent folds. tools/review.mjs captures the two sides of General, Mortal and Throne in color and grayscale. The canvas signals horizon readiness after drawing with compiled materials. The GLB remains an optional download and is now 3,655,656 bytes before compression.
 
 Rebuilt twice in Blender with identical checksums. Passed 44 unit tests including a Babylon import of the horizon, and 22 Chrome tests. The shared screenshot helper waits for identical consecutive frames before using a position as a reference. Checked promotion close-ups during modeling and reviewed the settled horizon from both sides. The figures retain angular details and the clouds are shader effects on the meshes. The biggest remaining visual gap in Mortal is the anatomy and animation of the soldiers and mounts.
+
+## Cavalry
+
+The shared court export is 4,310,084 bytes. Dawn rides a grey horse and Veil rides a bay. Each has four two-part legs, an articulated neck and tail, and a separate rider torso. The mantle follows the rider. The arm inherits the torso rotation. Keep the new GLB and scene loader together when deploying. The cavalry test checks clearance, folding, landing and restoration during a skip.
+
+Reviewed the Epic Nxe5 shot and both opening ranks in grayscale. Adjusted the cloth around the hindquarters and corrected hoof depth at impact. The motion is procedural and some foot sliding remains during the last stride. Next focus on the soldiers on foot and the response of nearby attendants.
