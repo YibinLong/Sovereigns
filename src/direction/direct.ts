@@ -7,6 +7,7 @@ import type { Accepted } from "../core/match";
 import { beat, ease, clamp, contactGap, timings, type Pace } from "./timing";
 import type { effects } from "./effects";
 import { infantryPose, type Infantry } from "./infantry";
+import { mantleMotion, type Drape } from "./mantle";
 
 export type Actor = {
   root: TransformNode;
@@ -24,8 +25,10 @@ export type Actor = {
   color: "w" | "b";
   yaw: number;
   height: number;
+  mantle?: (pose?: Drape) => void;
 };
 export function rest(unit: Actor) {
+  unit.mantle?.();
   unit.root.rotation.set(0, unit.yaw, 0);
   unit.root.scaling.setAll(1);
   unit.body.rotation.setAll(0);
@@ -86,6 +89,27 @@ export function direct(
   const distance = delta.length();
   const combat = !!capture;
   const duration = timings[mode][combat ? "capture" : "move"];
+  const cloth = mantleMotion(
+    mode,
+    combat,
+    distance,
+    duration,
+    unit.role,
+    yaw - unit.yaw,
+  );
+  const crossing = rookMove
+    ? coordinates(rookMove.to).x - coordinates(rookMove.from).x
+    : 0;
+  const escortCloth =
+    rook &&
+    mantleMotion(
+      mode,
+      false,
+      Math.abs(crossing),
+      duration,
+      "r",
+      Math.sign(crossing) * (unit.color === "w" ? -1 : 1) * 1.18,
+    );
   const focusPoint = impact.add(new Vector3(0, 0.38, 0));
   const normal = delta.normalizeToNew();
   const side = normal.x < 0 ? -1 : 1;
@@ -132,6 +156,9 @@ export function direct(
         distance,
       );
       const turning = ease(t / 0.19) * (1 - ease((t - 0.78) / 0.22));
+      unit.mantle?.(t > 0 && t < 1 ? cloth(t) : undefined);
+      if (rook && escortCloth)
+        rook.mantle?.(t > 0 && t < 1 ? escortCloth(t) : undefined);
       const stride = Math.sin(Math.PI * advance);
       const fast = mode === "Blitz";
       const touch = combat ? (fast ? 0.35 : 0.45) : 0.87;
@@ -346,6 +373,8 @@ export function direct(
       }
     },
     reset() {
+      unit.mantle?.();
+      rook?.mantle?.();
       clearSightline(0);
       fx.clear();
       camera.position.copyFrom(home);
