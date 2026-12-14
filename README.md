@@ -65,7 +65,7 @@ Use **Tempo** to switch between Epic (directed capture camera), Classic (fixed c
 
 ## Match log and recovery
 
-Open **Match log** for move history and keyboard entry. Use standard algebraic notation such as Nf3, O-O and bxa8=N, or coordinates such as g1f3 and b7a8n. The side to move may resign. Both players can confirm an agreed draw on the shared screen. When claiming a draw by an intended move, enter the move and choose **Claim with move** instead of Play.
+Open **Match log** for move history and keyboard entry. Use standard algebraic notation such as Nf3, O-O and bxa8=N, or coordinates such as g1f3 and b7a8n. The side to move may resign locally. Either player may resign online. If the opponent lacks mating material, the confirmation explains why resignation will draw the game. Both players can confirm an agreed draw on the shared screen. When claiming a draw by an intended move, enter the move and choose **Claim with move** instead of Play.
 
 One shared-screen game is saved automatically per browser profile and origin. Reload the same address to continue. New match replaces this slot after confirmation. If storage is unavailable, play can continue in memory. A damaged save is backed up under sovereigns.local.v1.recovery on the next successful replacement. Avoid playing the same local game in multiple tabs.
 

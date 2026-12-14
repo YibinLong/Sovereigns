@@ -83,3 +83,33 @@ test("keyboard promotion, invalid input and agreed draw persist", async ({
   await page.reload();
   await expect(page.locator("output")).toHaveText("Draw · by agreement");
 });
+
+test("resigning against a bare king previews a draw and restores both kings", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  await expect(page.locator("output")).toHaveText("Dawn to move", {
+    timeout: 15000,
+  });
+  await page.selectOption("#pace", "Instant");
+  const line =
+    "f4 Nh6 h4 a5 b3 d5 Rh2 Rg8 a4 d4 b4 e5 fxe5 Na6 bxa5 Ra7 h5 Nb8 Nc3 Qf6 exf6 Ng4 fxg7 Ba3 Bxa3 dxc3 dxc3 Rxa5 Rc1 f6 Bd6 Ne3 Bxc7 Re5 Bxe5 Nxf1 Bxb8 Kf7 Kxf1 Rf8 gxf8=R+ Kxf8 a5 f5 e3 Kf7 Qd5+ Kg7 Qxb7+ Kh8 Qxh7+ Kxh7 Rh3 Bb7 Bd6 Kh6 g4 Bd5 gxf5 Bg2+ Kxg2 Kg5";
+  for (const move of line.split(" ")) await enter(page, move);
+  await page.click("#journal");
+  await page.click("#resign");
+  await expect(page.locator("#decision-title")).toContainText(
+    "Veil lacks mating material",
+  );
+  await page.click("#confirm");
+  const result = "Draw · no mating material";
+  await expect(page.locator("output")).toHaveText(result);
+  await page.reload();
+  await expect(page.locator("output")).toHaveText(result, { timeout: 15000 });
+  await page.click("#map");
+  await expect(page.locator('[data-unit="bk"]')).toHaveCount(1);
+  await expect(page.locator('[data-unit="wk"]')).toHaveCount(1);
+  await page.click("#journal");
+  await expect(page.locator("#summary")).toContainText(result);
+  await expect(page.locator("#moves li")).toHaveCount(31);
+});

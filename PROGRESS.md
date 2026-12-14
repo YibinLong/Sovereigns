@@ -198,3 +198,9 @@ Verified type checks, lint, 73 unit tests, production build and 29 Chrome tests.
 The audio worker builds two 2.32-second choral phrases after the existing sound bank. Six detuned voices read a vowel wavetable at each pitch. The music bus carries the chant alongside the two synchronized stems. A separate gain lowers the stems at impact and brings them back without restarting either loop. Rook captures get a shorter dip without voices. Skip and subsequent orders cancel the scheduled change and fade a sounding phrase.
 
 Compared Chrome mixer recordings before and after the change. The first phrases were hard to distinguish under the clash. The revised versions double the melody at the octave and shorten the call. The default Veil sequence measured −1.2 dBFS peak in the recorded mix. The browser test checks cancellation before contact. A separate Epic skip 2.65 seconds into Dawn's capture showed chant gain zero and stem gain above 0.999 after 680 ms. These are synthesized voices. No extra audio downloads are required.
+
+## Resignation outcomes
+
+The journal, replay and room now use the same material check for resignation. A bare king cannot win. A lone knight cannot win against just queens and a king. Bishops confined to one square color need a pawn, knight or opposite-color bishop somewhere on the board to make mate possible. The test accounts for assisted mates but cannot detect every dead position caused by locked pieces or forced lines.
+
+Verified with 81 unit tests and 31 browser tests. The match log test plays 62 plies including a rook underpromotion, checks the draw preview and reloads the final position. Refresh both browsers after deploying a rules change because clients reconstruct results from recorded moves and declarations.
