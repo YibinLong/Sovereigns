@@ -164,3 +164,9 @@ Type checks, lint, 67 unit tests, production build and 25 Chrome tests passed. I
 Veil now wears a silver-edged pleated covering with a moving star field framed by crescent horns. Dawn has a backlit eclipse inside the existing architectural halo and gold cheek inlays. Both effects share the existing horizon material and clock. The optional GLB grew from 3,655,656 to 3,938,992 bytes. The base court and first load are unchanged.
 
 Reviewed both seats in Throne and Mortal. The first veil intersected the mantle. Moving the lower folds forward cleared the silver hem. Compared Chrome crops of each effect 1.9 seconds apart with normal and reduced motion. Only the normal captures changed. The importer test now checks triangle tags. On a busy desktop, use `npm.cmd run e2e -- --workers=3` to limit concurrent Chrome instances. Two match-log tests hit the five-second opening wait with eight workers.
+
+## Online rematches
+
+The room stores a round number and an optional rematch proposal. Older records default to round one. Cookies, socket tags, presence checks and command acknowledgments use the original room identity. Table.color maps that identity to the current playing side for commands and snapshots. Keep versions monotonic across rounds to reject delayed orders. The room retains only the current game and expires seven days after creation.
+
+An offer leaves the verdict and open journal alone. Only an accepted rematch replaces the record and resets orientation. Unit tests cover withdrawn, declined and stale commands, two side swaps and restoration. The two-browser scenario in e2e/rooms.spec.ts checks reload during an offer, a declined challenge, log continuity, Map rotation and opening moves from both new seats.

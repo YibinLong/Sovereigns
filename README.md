@@ -71,6 +71,8 @@ One shared-screen game is saved automatically per browser profile and origin. Re
 
 Use **Invite friend** on the hosted site to create a room as Dawn. Share the one-time link with Veil. Use separate browser profiles for the two players. After joining, bookmark your own room URL and return in the same browser. The URL alone cannot restore your seat if cookies have been cleared. Rooms expire seven days after creation. **Local match** returns to the independent shared-screen save.
 
+After a game, select **Rematch** and **Offer**. The other player can open **Rematch?** to accept or decline. Choose **Offer sent** to withdraw a pending offer. Acceptance swaps Dawn and Veil, replaces the move log and resets the battlefield. The room address and original seven-day expiry stay the same. Review the final position before accepting if you want to keep a copy.
+
 Run `npm run build` and then `npm run rooms` to play against a second local browser profile on http://127.0.0.1:8788. The plain Vite dev server only serves local play. The standard `npm run e2e` suite starts a separate Wrangler runtime on port 4197. Set ROOMS_URL to a deployed origin only when intentionally creating live test matches. This runs the room suite against that origin.
 
 The Worker checks origin and routes each room to a SQLite-backed Durable Object. Both guests authenticate through separate HttpOnly, room-scoped cookies. The invitation fragment is removed after redemption. The server serializes moves, validates the seat, assigns a monotonic version even to draw offers, and stores acknowledgments and game state together. Clients receive recoverable snapshots on connect and each accepted command. Opponents never need to wait for a cinematic to finish.

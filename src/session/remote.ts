@@ -88,7 +88,9 @@ export class RemoteSession {
       const previous = this.state;
       const changed = !previous || previous.version !== next.version;
       const animate =
-        !!previous && next.record.moves.length === this.game.ply + 1;
+        !!previous &&
+        (previous.round ?? 1) === (next.round ?? 1) &&
+        next.record.moves.length === this.game.ply + 1;
       if (changed) this.game = Match.restore(next.record);
       if (changed || next.error || !this.online) this.#pending = false;
       this.online = true;

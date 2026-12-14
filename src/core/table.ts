@@ -4,9 +4,16 @@ import { Match, type MoveIntent, type RecordV1 } from "./match";
 export type Action =
   | { kind: "move"; move: MoveIntent }
   | { kind: "resign" | "offer" | "accept" | "decline" }
+  | { kind: "rematch" | "withdraw" | "playAgain" | "declineRematch" }
   | { kind: "claim"; intended?: MoveIntent };
 export type Command = { id: string; version: number; action: Action };
-export type State = { version: number; record: RecordV1; offer?: Color };
+export type State = {
+  version: number;
+  record: RecordV1;
+  offer?: Color;
+  rematch?: Color;
+  round?: number;
+};
 export type Snapshot = State & {
   seat: Color;
   joined: boolean;
@@ -64,6 +71,10 @@ export function parseCommand(text: string): Command {
     case "offer":
     case "accept":
     case "decline":
+    case "rematch":
+    case "withdraw":
+    case "playAgain":
+    case "declineRematch":
       return { id, version, action: { kind } };
     default:
       throw Error("Unknown action");
@@ -72,24 +83,60 @@ export function parseCommand(text: string): Command {
 
 // Each seat is derived from an authenticated connection, never from the payload.
 export class Table {
-  readonly game: Match;
+  game: Match;
   version: number;
   offer?: Color;
+  rematch?: Color;
+  round: number;
   constructor(state?: State) {
     this.game = state ? Match.restore(state.record) : new Match();
     this.version = state?.version ?? 0;
     this.offer = state?.offer;
+    this.rematch = state?.rematch;
+    this.round = state?.round ?? 1;
+  }
+  // Connections keep their original room identity across side changes.
+  color(identity: Color): Color {
+    return this.round % 2 ? identity : identity === "w" ? "b" : "w";
   }
   save(): State {
     return {
       version: this.version,
       record: this.game.save(),
       offer: this.offer,
+      rematch: this.rematch,
+      round: this.round,
     };
   }
-  apply(seat: Color, { version, action }: Command) {
+  apply(identity: Color, { version, action }: Command) {
     if (version !== this.version) throw Error("Position changed");
-    if (this.game.result) throw Error("Match complete");
+    const seat = this.color(identity);
+    if (this.game.result) {
+      switch (action.kind) {
+        case "rematch":
+          if (this.rematch) throw Error("Rematch pending");
+          this.rematch = seat;
+          break;
+        case "withdraw":
+          if (this.rematch !== seat) throw Error("No outgoing rematch");
+          this.rematch = undefined;
+          break;
+        case "playAgain":
+        case "declineRematch":
+          if (!this.rematch || this.rematch === seat)
+            throw Error("No opponent rematch");
+          if (action.kind === "playAgain") {
+            this.round++;
+            this.game = new Match();
+          }
+          this.rematch = undefined;
+          break;
+        default:
+          throw Error("Match complete");
+      }
+      this.version++;
+      return;
+    }
     const mine = this.game.turn === seat;
     switch (action.kind) {
       case "move":
@@ -117,6 +164,8 @@ export class Table {
         if (action.kind === "accept") this.game.declare({ kind: "agreement" });
         this.offer = undefined;
         break;
+      default:
+        throw Error("Match still in progress");
     }
     this.version++;
   }

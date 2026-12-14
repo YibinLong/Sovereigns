@@ -235,3 +235,65 @@ test("reconnect a dropped seat and apply an acknowledged command only once", asy
   await host.close();
   await guest.close();
 });
+
+test("rematch keeps the room, swaps sides and clears the finished game", async ({
+  browser,
+}) => {
+  const { host, guest } = await players(browser);
+  try {
+    const url = host.url();
+    await order(host, "e4");
+    await expect(guest.locator("output")).toHaveText("Veil to move");
+    await guest.click("#journal");
+    await guest.click("#resign");
+    await guest.click("#confirm");
+    await expect(host.locator("output")).toHaveText("Dawn wins");
+    await host.click("#rematch");
+    await expect(host.locator("#replay-detail")).toContainText("command Veil");
+    await host.click("#respond");
+    await expect(guest.locator("#rematch")).toHaveText("Rematch?");
+    await guest.reload();
+    await expect(guest.locator("#rematch")).toHaveText("Rematch?", {
+      timeout: 15000,
+    });
+    await guest.click("#rematch");
+    await guest.click("#refuse");
+    await expect(host.locator("#rematch")).toHaveText("Rematch");
+    await host.click("#journal");
+    await expect(host.locator("#moves")).toContainText("e4");
+    await guest.click("#rematch");
+    await guest.click("#respond");
+    await expect(host.locator("#rematch")).toHaveText("Rematch?");
+    await expect(host.locator("#ledger")).toBeVisible();
+    await host.keyboard.press("Escape");
+    await host.click("#map");
+    await host.click("#rematch");
+    await host.click("#respond");
+    for (const page of [host, guest]) {
+      await expect(page.locator("output")).toHaveText("Dawn to move");
+      await expect(page.locator("#rematch")).toBeHidden();
+      await expect(page.locator("#seat")).toContainText(
+        page === host ? "Veil · Connected" : "Dawn · Connected",
+      );
+      expect(page.url()).toBe(url);
+    }
+    const corner = host.locator('#diagram [data-square="h1"]');
+    await expect(corner).toHaveCSS("grid-row-start", "1");
+    await expect(corner).toHaveCSS("grid-column-start", "1");
+    await host.reload();
+    await expect(host.locator("#seat")).toContainText("Veil · Connected", {
+      timeout: 15000,
+    });
+    await host.click("#journal");
+    await expect(host.locator("#entry")).toBeHidden();
+    await expect(host.locator("#moves li")).toHaveCount(0);
+    await host.keyboard.press("Escape");
+    await order(guest, "d4");
+    await expect(host.locator("output")).toHaveText("Veil to move");
+    await order(host, "d5");
+    await expect(guest.locator("output")).toHaveText("Dawn to move");
+  } finally {
+    await host.close();
+    await guest.close();
+  }
+});

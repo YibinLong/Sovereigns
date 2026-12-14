@@ -33,6 +33,7 @@
       <span id="ending" role="status" hidden></span>
       <div class="match-actions">
         <button id="challenge">Invite friend</button
+        ><button id="rematch" aria-haspopup="dialog" aria-live="polite" hidden>Rematch</button
         ><button id="journal">Match log</button
         ><button id="new">New match</button>
       </div>
@@ -168,6 +169,15 @@
       <form method="dialog">
         <button value="q">Queen</button><button value="r">Rook</button
         ><button value="b">Bishop</button><button value="n">Knight</button>
+      </form>
+    </dialog>
+    <dialog id="replay-offer" aria-labelledby="replay-title">
+      <h2 id="replay-title"></h2>
+      <p id="replay-detail"></p>
+      <form method="dialog">
+        <button value="cancel" autofocus>Close</button>
+        <button type="button" id="refuse">Decline</button>
+        <button type="button" id="respond"></button>
       </form>
     </dialog>
     <dialog id="reset">

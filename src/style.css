@@ -409,10 +409,17 @@ select {
     text-align: center;
   }
 }
-#invitation {
+#rematch.incoming,
+#respond {
+  background: #f0d79e;
+  color: #171624;
+}
+#invitation,
+#replay-offer {
   width: min(450px, 93vw);
 }
-#invitation p {
+#invitation p,
+#replay-detail {
   color: #ecdcbc;
   line-height: 1.5;
 }
@@ -443,7 +450,8 @@ button:disabled {
   header .match-actions button {
     padding: 6px 8px;
   }
-  header #challenge {
+  header #challenge,
+  header #rematch {
     grid-column: 1/-1;
   }
 }

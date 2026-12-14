@@ -1,4 +1,5 @@
 import { RemoteSession, createRoom, roomId } from "./session/remote";
+import { installRematch } from "./rematch";
 import { pace } from "./direction/timing";
 import "./style.css";
 import { installAudio } from "./audio/mixer";
@@ -261,11 +262,16 @@ async function boot() {
     }
   };
   let first = true;
+  let round = 1;
+  const rematch = remote && installRematch(remote);
   function onRoom(changed: boolean, animate: boolean) {
     if (!remote) return;
     const state = remote.state;
     const seat = document.querySelector<HTMLElement>("#seat")!;
-    if (changed) {
+    const newRound = round !== (state?.round ?? 1);
+    round = state?.round ?? 1;
+    // Offer updates must not cut short a verdict or close the match log.
+    if (changed && (first || newRound || !match.result)) {
       for (const d of document.querySelectorAll<HTMLDialogElement>(
         "dialog[open]:not(#mixer)",
       )) {
@@ -273,7 +279,7 @@ async function boot() {
         d.close();
       }
       match = remote.game;
-      if (first) {
+      if (first || newRound) {
         flip = state?.seat === "b";
         show(perspective);
       }
@@ -281,6 +287,7 @@ async function boot() {
       first = false;
     }
     const incoming = state?.offer && state.offer !== remote.seat;
+    rematch?.(changed);
     const message =
       remote.notice ||
       (incoming ? "Draw offered. Open Match log to respond." : "");
