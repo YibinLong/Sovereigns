@@ -228,3 +228,9 @@ Inspected the position in color and grayscale from both seats and checked the lo
 The application detaches the court when Babylon reports a lost context. It opens Map with the current game and selection, cancels the interrupted presentation and continues taking orders. When the engine finishes rebuilding resources, the renderer takes a fresh snapshot and reenables the camera controls. The player stays on Map to avoid changing the target of a pending click.
 
 Verified with Chrome's WEBGL_lose_context extension. Local Throne selection survived an outage, a move on Map and a return to 3D for the reply. Two browser seats played through two captures during host loss, compared the restored center with the other seat and finished a knight move selected during the outage. Two successive restorations on an idle Throne changed each screenshot channel by at most one level. Type checks, lint, 84 unit tests, production build and 35 browser tests passed. The browser controls whether a lost device can return. A permanent loss leaves Map available.
+
+## Rolling releases
+
+Two Chrome checks failed shortly after #38 deployed, then passed on repeat. A request for the prior entry file returned 403. The failures did not record network traces, so the exact cause is uncertain. To cover that scenario, npm run deploy now includes the last successful client's hashed scripts and styles from this checkout. The first cache was seeded from the verified #38 output. This covers one prior deployment and does not retain old HTML, unversioned art or backend behavior. Always deploy from a fresh build through the package script.
+
+The page also offers Retry on entry module failure. The startup test blocks the initial script on a guest invitation and verifies redemption on retry. The release test simulates failed uploads and retirement of stale files. Verified 85 unit tests, type checks, lint, build and 36 browser tests.

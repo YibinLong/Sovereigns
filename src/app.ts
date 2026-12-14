@@ -379,5 +379,5 @@ async function boot() {
 }
 boot().catch((error) => {
   console.error(error);
-  status.value = "Scene unavailable · reload to retry";
+  window.dispatchEvent(new Event("launchfailed"));
 });

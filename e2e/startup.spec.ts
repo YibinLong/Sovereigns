@@ -89,3 +89,30 @@ test("invitation and both room seats work when the renderer never arrives", asyn
     await guest.close();
   }
 });
+
+test("a failed entry download preserves the invitation for a manual retry", async ({
+  browser,
+  page,
+}) => {
+  const host = await browser.newPage();
+  try {
+    await host.goto("/");
+    await host.click("#challenge");
+    await host.waitForSelector("#link");
+    await page.route("**/assets/index-*.js", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.goto(await host.inputValue("#link"));
+    await expect(page.locator("output")).toHaveText("Game unavailable");
+    expect(page.url().includes("#invite=")).toBe(true);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.locator("#seat")).toContainText("Veil · Connected", {
+      timeout: 15000,
+    });
+    expect(page.url().includes("#invite=")).toBe(false);
+    await expect(page.locator("#general")).toBeEnabled({ timeout: 15000 });
+    await expect(page.locator("output")).toHaveText("Dawn to move");
+  } finally {
+    await host.close();
+  }
+});
