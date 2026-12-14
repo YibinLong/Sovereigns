@@ -16,10 +16,10 @@ uniform mat4 world;
 varying vec3 tint;
 varying vec3 local;
 varying vec3 norm;
-varying float cloth;
+varying float pigment;
 void main(){
  tint=color.rgb;
- cloth=1.-color.a;
+ pigment=color.a;
  local=position;
  norm=mat3(world)*normal;
  gl_Position=worldViewProjection*vec4(position,1.);
@@ -29,7 +29,7 @@ precision highp float;
 varying vec3 tint;
 varying vec3 local;
 varying vec3 norm;
-varying float cloth;
+varying float pigment;
 uniform float side;
 uniform float clock;
 uniform float eclipse;
@@ -49,6 +49,7 @@ float weather(vec2 p){
  return .52*noise(p)+.28*noise(m*p)+.14*noise(m*m*p)+.06*noise(m*m*m*p);
 }
 void main(){
+ float cloth=1.-step(.125,pigment);
  vec3 n=normalize(norm);
  vec3 light=normalize(vec3(-.88*side,.46,.1*side));
  // Use model coordinates for the woven ridges so the fabric turns with
@@ -74,6 +75,24 @@ void main(){
  float air=.085+.25*(1.-smoothstep(-5.,-.3,local.y));
  vec3 haze=mix(vec3(.96,.74,.58),vec3(.45,.48,.65),smoothstep(-4.,1.,local.y));
  vec3 result=mix(pow(max(lit,vec3(0.)),vec3(.4545)),haze,air);
+ // Pigment alpha tags entire surfaces. The lights drift independently
+ // of the pleats, as though the veil opens onto the night sky.
+ if(abs(pigment-.25)<.1){
+   vec2 p=local.xy+vec2(clock*.026,-clock*.013);
+   float cloud=weather(p*3.+warp*.43);
+   float band=exp(-2.8*abs(local.y-.85*local.x+.46*sin(clock*.07)));
+   vec2 cell=floor(p*7.);
+   vec2 offset=vec2(hash(cell),hash(cell+8.));
+   float star=length(fract(p*7.)-.2-.6*offset);
+   float sparkle=(1.-smoothstep(.025,.19,star))*step(.71,hash(cell+21.));
+   result=vec3(.047,.039,.105)+vec3(.26,.28,.55)*cloud*(.24+band)*(.56+key)
+          +vec3(1.,.85,.58)*sparkle*(.74+.26*sin(clock+cell.x));
+ }else if(abs(pigment-.5)<.1){
+   vec2 disc=local.xy-vec2(0.,1.32);
+   float edge=max(0.,1.74-length(disc));
+   float corona=exp(-edge*8.)*(.68+.65*weather(disc*6.+clock*.064));
+   result=vec3(.083,.053,.101)+vec3(1.1,.66,.21)*corona;
+ }
  vec2 drift=vec2(local.x*.72-clock*.057,local.y*2.28);
  float wisps=weather(drift)*2.-1.;
  float mist=exp(-pow(abs(local.y+2.12+wisps*.83)*1.32,2.));
