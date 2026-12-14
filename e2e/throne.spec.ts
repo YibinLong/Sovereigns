@@ -116,3 +116,35 @@ test("a pawn can advance toward the throne even when its helmet obscures the des
     "e5, Dawn pawn, destination",
   );
 });
+
+test("loss at the throne preserves a selection and the camera can be used again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("#throne");
+  await page.waitForSelector("canvas[data-horizon=ready]");
+  await page.mouse.click(618, 518);
+  const device = await page.evaluateHandle(() => {
+    const extension = document
+      .querySelector("canvas")!
+      .getContext("webgl2")!
+      .getExtension("WEBGL_lose_context")!;
+    extension.loseContext();
+    return extension;
+  });
+  await expect(page.locator("#diagram")).toBeVisible();
+  await expect(page.locator('[data-square="e4"]')).toHaveAccessibleName(
+    /legal move/,
+  );
+  await page.click('[data-square="e4"]');
+  await expect(page.locator("output")).toHaveText("Veil to move");
+  await device.evaluate((ext) => ext.restoreContext());
+  await expect(page.locator("#throne")).toBeEnabled({ timeout: 15000 });
+  await page.click("#throne");
+  await page.click("#flip");
+  await page.mouse.click(618, 518);
+  await page.mouse.click(612, 454);
+  await expect(page.locator("output")).toHaveText("Dawn to move");
+  await page.click("#journal");
+  await expect(page.locator("#moves li span")).toHaveText(["1", "e4", "d5"]);
+});

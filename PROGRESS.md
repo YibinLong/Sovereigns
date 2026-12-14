@@ -222,3 +222,9 @@ On a fresh 1080p Chrome run the first General click reached the next browser pai
 The new ground shader uses an outlined rim, a diamond and four corner wedges to distinguish selection, movement and captures. The initial small seal was hidden behind the pawn after e4 d5 in Throne view. The low camera now expands quiet moves into broken arcs at the sides. The selection profiler recognizes the WebGL program by its orderKind uniform.
 
 Inspected the position in color and grayscale from both seats and checked the low angle. The browser test compares both edges of e5 against unmarked stone and orders the advance through the foreground pawn. The asset test checks all eight promotions to two squares, clearing and reuse. Type checks, lint, 84 unit tests, production build and 33 Chrome tests passed. The revised profiler reported 32 ms p95 click to paint for both views on this desktop.
+
+## Graphics recovery
+
+The application detaches the court when Babylon reports a lost context. It opens Map with the current game and selection, cancels the interrupted presentation and continues taking orders. When the engine finishes rebuilding resources, the renderer takes a fresh snapshot and reenables the camera controls. The player stays on Map to avoid changing the target of a pending click.
+
+Verified with Chrome's WEBGL_lose_context extension. Local Throne selection survived an outage, a move on Map and a return to 3D for the reply. Two browser seats played through two captures during host loss, compared the restored center with the other seat and finished a knight move selected during the outage. Two successive restorations on an idle Throne changed each screenshot channel by at most one level. Type checks, lint, 84 unit tests, production build and 35 browser tests passed. The browser controls whether a lost device can return. A permanent loss leaves Map available.

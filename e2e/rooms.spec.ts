@@ -297,3 +297,65 @@ test("rematch keeps the room, swaps sides and clears the finished game", async (
     await guest.close();
   }
 });
+
+test("a lost WebGL context switches to Map and rejoins the current position after restoration", async ({
+  browser,
+}) => {
+  const { host, guest } = await players(browser);
+  const errors: string[] = [];
+  host.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await expect(host.locator("#general")).toBeEnabled({ timeout: 15000 });
+    await order(host, "e4");
+    await expect(host.locator("#skip")).toBeVisible();
+    const device = await host.evaluateHandle(() => {
+      const gl = document.querySelector("canvas")!.getContext("webgl2")!;
+      const extension = gl.getExtension("WEBGL_lose_context");
+      if (!extension) throw Error("Missing context loss extension");
+      extension.loseContext();
+      return extension;
+    });
+    await expect(host.locator("#diagram")).toBeVisible();
+    await expect(host.locator("#skip")).toBeHidden();
+    await expect(host.locator("#general")).toBeDisabled();
+    await expect(host.locator('[data-square="e4"]')).toHaveAccessibleName(
+      "e4, Dawn pawn, destination",
+    );
+    await expect(guest.locator("output")).toHaveText("Veil to move");
+    await order(guest, "d5");
+    await expect(host.locator("output")).toHaveText("Dawn to move");
+    await host.click('[data-square="e4"]');
+    await host.click('[data-square="d5"]');
+    await expect(guest.locator("output")).toHaveText("Veil to move");
+    await order(guest, "Qxd5");
+    await expect(host.locator("output")).toHaveText("Dawn to move");
+    await host.click('[data-square="b1"]');
+    await device.evaluate((extension) => extension.restoreContext());
+    await expect(host.locator("#general")).toBeEnabled({ timeout: 15000 });
+    await expect(host.locator("#diagram")).toBeVisible();
+    await expect(host.locator('[data-square="c3"]')).toHaveAccessibleName(
+      /legal move/,
+    );
+    await host.click("#general");
+    await guest.click("#flip");
+    const center = { x: 510, y: 261, width: 240, height: 126 };
+    const recovered = await settledBoard(host, center);
+    const reference = await settledBoard(guest, center);
+    expect(recovered.equals(reference)).toBe(true);
+    await host.click("#map");
+    await host.click('[data-square="c3"]');
+    await expect(guest.locator("output")).toHaveText("Veil to move");
+    await guest.click("#journal");
+    await expect(guest.locator("#moves li span:not(:first-child)")).toHaveText([
+      "e4",
+      "d5",
+      "exd5",
+      "Qxd5",
+      "Nc3",
+    ]);
+    expect(errors).toEqual([]);
+  } finally {
+    await host.close();
+    await guest.close();
+  }
+});
