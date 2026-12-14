@@ -192,3 +192,9 @@ src/direction/reserves.ts samples the accepted capture and verdict timelines. Th
 The formation worker packs deck height into negative color alpha for each standard and pole. For soldiers, U equals −0.1 minus height above the deck. Static roads remain at −1. The vertex shader bends distant bodies from the knee and turns flags around their bases in the existing host draw. This is a distance approximation. Review front-rank clearance and banner edges when changing road spacing. Directed Epic close-ups can put the reserves out of frame. Use steady camera for inspection.
 
 Verified type checks, lint, 73 unit tests, production build and 29 Chrome tests. Reviewed both sides of a draw. With an RTX 3070 at 1080p in steady Throne view, idle draws stayed at 237 and both knight captures measured 464 median draws. Browser callbacks averaged 78 and 80 per second, with p95 intervals of 20.8 and 14 ms.
+
+## Queen laments
+
+The audio worker builds two 2.32-second choral phrases after the existing sound bank. Six detuned voices read a vowel wavetable at each pitch. The music bus carries the chant alongside the two synchronized stems. A separate gain lowers the stems at impact and brings them back without restarting either loop. Rook captures get a shorter dip without voices. Skip and subsequent orders cancel the scheduled change and fade a sounding phrase.
+
+Compared Chrome mixer recordings before and after the change. The first phrases were hard to distinguish under the clash. The revised versions double the melody at the octave and shorten the call. The default Veil sequence measured −1.2 dBFS peak in the recorded mix. The browser test checks cancellation before contact. A separate Epic skip 2.65 seconds into Dawn's capture showed chant gain zero and stem gain above 0.999 after 680 ms. These are synthesized voices. No extra audio downloads are required.

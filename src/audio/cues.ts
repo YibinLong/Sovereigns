@@ -33,8 +33,37 @@ export type Sound =
   | "crown"
   | "victory"
   | "truce"
+  | "dawnLoss"
+  | "veilLoss"
   | "rumble";
 export type Cue = { time: number; sound: Sound; gain: number };
+
+export function loss(e: Accepted, mode: Pace) {
+  const victim = e.capture?.piece;
+  if (
+    !victim ||
+    (victim.type !== "q" && victim.type !== "r") ||
+    e.result ||
+    e.move.promotion ||
+    (mode !== "Epic" && mode !== "Classic")
+  )
+    return;
+  const epic = mode === "Epic";
+  const queen = victim.type === "q";
+  const impact = (timings[mode].capture * impactFraction(mode)) / 1000;
+  return {
+    impact,
+    depth: queen ? 0.045 : 0.28,
+    hold: (epic ? 1.18 : 0.56) * (queen ? 1 : 0.62),
+    chant: queen
+      ? ({
+          sound: victim.color === "w" ? "dawnLoss" : "veilLoss",
+          time: impact + (epic ? 0.38 : 0.19),
+          gain: e.check ? 0.57 : 0.86,
+        } satisfies Cue)
+      : undefined,
+  };
+}
 export function cues(e: Accepted, mode: Pace): Cue[] {
   const duration = timings[mode][e.capture ? "capture" : "move"] / 1000;
   const when = e.capture ? duration * impactFraction(mode) : duration * 0.81;

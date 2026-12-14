@@ -1,6 +1,6 @@
 import type { Match } from "../core/match";
 import type { Pace } from "../direction/timing";
-import { dynamics, cues, type Cue } from "./cues";
+import { dynamics, cues, loss, type Cue } from "./cues";
 import type { Sound } from "./cues";
 
 function prepareEffects() {
@@ -42,8 +42,12 @@ function setup(ctx: AudioContext, bank: Map<Sound, AudioBuffer>) {
   }
   const music = bus(master),
     effects = bus(master),
-    valley = bus(music),
-    siege = bus(music);
+    bed = bus(music),
+    valley = bus(bed),
+    siege = bus(bed);
+  bed.gain.value = 1;
+  let chant: GainNode | undefined;
+  let ducking = false;
   const pending = new Map<AudioBufferSourceNode, number>();
   async function load(name: string) {
     const r = await fetch("/audio/" + name + ".mp3");
@@ -63,7 +67,7 @@ function setup(ctx: AudioContext, bank: Map<Sound, AudioBuffer>) {
       source.start(start);
     });
   });
-  function play({ sound, gain, time }: Cue, pan = 0) {
+  function play({ sound, gain, time }: Cue, pan = 0, target = effects) {
     const buffer = bank.get(sound);
     if (!buffer) return;
     const source = ctx.createBufferSource();
@@ -72,11 +76,12 @@ function setup(ctx: AudioContext, bank: Map<Sound, AudioBuffer>) {
     volume.gain.value = gain;
     const position = ctx.createStereoPanner();
     position.pan.value = pan;
-    source.connect(volume).connect(position).connect(effects);
+    source.connect(volume).connect(position).connect(target);
     const start = ctx.currentTime + time;
     source.onended = () => pending.delete(source);
     pending.set(source, start);
     source.start(start);
+    return volume;
   }
   function ramp(node: GainNode, value: number, speed = 0.02) {
     node.gain.setTargetAtTime(value, ctx.currentTime, speed);
@@ -93,7 +98,23 @@ function setup(ctx: AudioContext, bank: Map<Sound, AudioBuffer>) {
       ramp(valley, levels.valley, 0.55);
       ramp(siege, levels.siege, 0.65);
     },
+    mourn(event: NonNullable<ReturnType<typeof loss>>, pan: number) {
+      // Keep both stems running in phase. Only their common gain falls,
+      // leaving the music slider and the contact sound independent.
+      const at = ctx.currentTime + event.impact;
+      ducking = true;
+      bed.gain.setTargetAtTime(event.depth, at, 0.045);
+      bed.gain.setTargetAtTime(1, at + event.hold, 0.32);
+      if (event.chant) chant = play(event.chant, pan * 0.36, music);
+    },
     cancel() {
+      if (ducking) {
+        bed.gain.cancelScheduledValues(ctx.currentTime);
+        ramp(bed, 1, 0.09);
+        ducking = false;
+      }
+      if (chant) ramp(chant, 0, 0.045);
+      chant = undefined;
       for (const [source, start] of pending)
         if (start > ctx.currentTime) source.stop();
     },
@@ -189,12 +210,16 @@ export function installAudio() {
         !!result,
       );
       audio?.mood(levels);
+      if (!game.ply && !result) audio?.cancel();
       if (animate && last) {
         audio?.cancel();
         const pan =
           (last.move.to.charCodeAt(0) - 100.5) * 0.13 * (flip ? -1 : 1);
         for (const cue of cues(last, mode)) audio?.play(cue, pan);
+        const response = loss(last, mode);
+        if (response) audio?.mourn(response, pan);
       } else if (live && ended === false && result) {
+        audio?.cancel();
         audio?.play({
           sound: "winner" in result ? "victory" : "truce",
           gain: 1,

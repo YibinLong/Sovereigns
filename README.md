@@ -154,3 +154,7 @@ With a built local Worker running, use `node tools/long-room.mjs`. An optional o
 ## Reserve reactions
 
 In Throne view, enable the steady camera and play e4 d5 exd5 with Epic or Classic timing. After contact the near ranks rally while the other side bows in a wave across the bridges. Turn the board around to see the same response from the other seat. Blitz and Instant omit the capture wave. At a decisive ending the losing standards stay lowered. Both armies incline their colors on a draw. Reduced motion goes straight to the settled pose.
+
+## Music after a major loss
+
+In Epic or Classic, listen to the music recede at impact when a rook or queen falls. For Veil’s descending queen motif play e4 d5 exd5 Qxd5 Nc3 Qc4 Bxc4. For Dawn’s rising motif play e4 e5 Qh5 Nc6 Qg6 hxg6. The chant follows the Music slider. Promotion and final results take priority. Blitz and Instant keep the original short cues.
