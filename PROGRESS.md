@@ -216,3 +216,9 @@ With fresh Chrome contexts, intercepted local assets and reduced motion at 1152 
 Chrome on the development machine spent 51–56 ms constructing AudioContext on the first pointer press. The mixer now opens after the first canvas click has had a frame to paint, remembers its choice cue and unlocks immediately on a second order. Other controls and keyboard interactions retain synchronous unlock. A selection redraws the rings without invalidating shadows. Picking reuses settled transforms and forces fresh ones if an order has just settled.
 
 On a fresh 1080p Chrome run the first General click reached the next browser paint in 104 ms before and 24 ms after. Three additional cold launches measured 32 ms each after the change. In the comparison both views gave 32 ms p95 for 40 subsequent selections. Median time from click through handler fell from 3.5 to 1.2 ms in General and 2.3 to 0.6 ms in Throne. See the README for measurement limits. Reviewed both selected positions with reduced motion. Type checks, lint, 83 unit tests, production build and 32 browser tests passed.
+
+## Orders on the stone
+
+The new ground shader uses an outlined rim, a diamond and four corner wedges to distinguish selection, movement and captures. The initial small seal was hidden behind the pawn after e4 d5 in Throne view. The low camera now expands quiet moves into broken arcs at the sides. The selection profiler recognizes the WebGL program by its orderKind uniform.
+
+Inspected the position in color and grayscale from both seats and checked the low angle. The browser test compares both edges of e5 against unmarked stone and orders the advance through the foreground pawn. The asset test checks all eight promotions to two squares, clearing and reuse. Type checks, lint, 84 unit tests, production build and 33 Chrome tests passed. The revised profiler reported 32 ms p95 click to paint for both views on this desktop.

@@ -61,6 +61,8 @@ The same export runs `tools/throne.py` for the near hand, sleeve and rail. The m
 
 ## Presentation
 
+A gold rim marks the selected piece. A small diamond marks a legal move. Four red corners mark a capture. In Throne view, legal moves have extra gold marks at the edges so a tall champion can stand in front of the center. Click the destination square even when a piece in front of it obscures the stone.
+
 Use **Tempo** to switch between Epic (directed capture camera), Classic (fixed camera), Blitz (short impact) and Instant. The choice is remembered locally where browser storage is available. System reduced motion takes precedence. Skip or Escape finishes the current move. Playing the next move also settles the last one. The chess state always advances immediately.
 
 ## Match log and recovery
@@ -103,7 +105,7 @@ The score uses seeded synthesis with no sample library. A dedicated browser work
 
 ## Selection profiling
 
-Run `node tools/selection.mjs` against the preview on port 4173 or append a deployed origin. Chrome alternates between the two center pawns at 1920 × 1080. Each view reports its first selection separately and summarizes 40 more. Times in milliseconds start at the click timestamp. The handler value includes dispatch delay. Submit measures the first WebGL draw for the selection ring, identified by its index count. Update the probe if the ring geometry changes.
+Run `node tools/selection.mjs` against the preview on port 4173 or append a deployed origin. Chrome alternates between the two center pawns at 1920 × 1080. Each view reports its first selection separately and summarizes 40 more. Times in milliseconds start at the click timestamp. The handler value includes dispatch delay. Submit measures the first WebGL draw using the orderKind shader uniform. Update the probe if the shader contract changes.
 
 Paint uses Chrome Event Timing for the next paint after a click. It is rounded and may exclude events below the reporting threshold. Read the sample count beside each metric. The probe measures browser behavior and cannot measure the physical display.
 
