@@ -177,6 +177,7 @@ export async function makeSovereigns(
   let ending = false;
   let blessing = false;
   return {
+    respond: hosts?.respond,
     view(mode: Perspective, flip: boolean, defeated?: "w" | "b") {
       ending = false;
       blessing = false;

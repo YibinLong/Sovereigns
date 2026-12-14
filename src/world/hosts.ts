@@ -1,4 +1,5 @@
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
@@ -30,6 +31,7 @@ attribute vec2 uv;
 uniform mat4 worldViewProjection;
 uniform float clock;
 uniform float side;
+uniform vec4 response;
 varying vec3 tint;
 varying vec2 fabric;
 varying vec3 point;
@@ -37,6 +39,25 @@ void main(){
  vec3 p=position;
  tint=color.rgb;
  fabric=uv;
+ // The file of contact determines which flank hears the order first.
+ // Evaluate delays before displacement so each standard rotates as one.
+ float faction=sign(p.z);
+ float delay=.031*abs(p.z)+.018*abs(5.*sign(p.x)-response.z);
+ float phase=response.x-delay;
+ float crest=smoothstep(0.,.21,phase);
+ float pulse=crest*(1.-smoothstep(.24,.55,phase));
+ float wavefront=mix(pulse,crest,response.w);
+ float support=faction*response.y;
+ float bow=wavefront*(support<0. ? 1. : support==0. ? .57 : 0.);
+ float rally=wavefront*max(0.,support);
+ if(color.a<0.){
+   // Rigid pole and pinned edge share a horizontal pivot at deck level.
+   float angle=(bow*.88-rally*.28)*faction;
+   float h=p.y-color.a;
+   p.y=color.a+h*cos(angle);
+   p.z+=h*sin(angle);
+   tint*=1.-.38*bow;
+ }
  // Cloth is pinned at u=0. Gusts move across the ranks at a common speed.
  if(uv.x< -2.5){
    p.xz*=side;
@@ -50,15 +71,24 @@ void main(){
  }else if(uv.x>=0.){
    float phase=clock*3.3-uv.x*7.+p.z*.9+p.x*.51+uv.y*1.1;
    float wave=sin(phase)+.38*sin(phase*2.2+uv.y*2.);
-   p.z+=.105*uv.x*wave;
-   p.y+=uv.x*(.037*wave-.067+.032*sin(clock*1.7+p.x));
+   p.z+=.105*uv.x*wave*(1.-.81*bow);
+   p.y+=uv.x*(.037*wave-.067+.032*sin(clock*1.7+p.x))*(1.-.8*bow);
    tint*=.94+.26*cos(phase);
- }else if(color.a>0.){
-   float sway=sin(clock*1.3+uv.y)+.43*sin(clock*2.+p.x*.97);
-   p.x+=sway*color.a*.011;
-   p.y+=color.a*.005*cos(clock*1.6+uv.y);
-   tint*=.53+.16*sin(uv.y*6.);
-   tint+=vec3(.48,.31,.15)*pow(max(0.,cos(clock*.84+uv.y*3.)),48.)*color.a;
+ }else if(uv.x>-.99){
+   float h=max(0.,-uv.x-.1);
+   float knee=smoothstep(0.,.22,h);
+   float upper=max(0.,h-.11);
+   float angle=bow*.34;
+   p.y+=knee*(rally*.045-bow*.087)+upper*(cos(angle)-1.);
+   p.z-=faction*(upper*sin(angle)+knee*.021*rally);
+   tint*=1.-.46*bow+.42*rally;
+   if(color.a>0.){
+     float sway=sin(clock*1.3+uv.y)+.43*sin(clock*2.+p.x*.97);
+     p.x+=sway*color.a*.011*(1.-bow);
+     p.y+=color.a*.005*cos(clock*1.6+uv.y)*(1.-bow);
+     tint*=.53+.16*sin(uv.y*6.);
+     tint+=vec3(.48,.31,.15)*pow(max(0.,cos(clock*.84+uv.y*3.)),48.)*color.a;
+   }
  }
  point=p;
  gl_Position=worldViewProjection*vec4(p,1.);
@@ -152,13 +182,18 @@ export function makeHosts(scene: Scene, geometry: Geometry) {
     { vertexSource, fragmentSource },
     {
       attributes: ["position", "color", "uv"],
-      uniforms: ["worldViewProjection", "clock", "side"],
+      uniforms: ["worldViewProjection", "clock", "side", "response"],
     },
   );
   material.backFaceCulling = false;
   mesh.material = material;
   mesh.freezeWorldMatrix();
+  const signal = Vector4.Zero();
+  material.setVector4("response", signal);
   return {
+    respond(progress: number, victor: number, file: number, hold: boolean) {
+      signal.set(progress, victor, file, Number(hold));
+    },
     view(low: boolean, reverse: boolean) {
       mesh.setEnabled(low);
       material.setFloat("side", reverse ? -1 : 1);

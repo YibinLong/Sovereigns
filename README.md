@@ -150,3 +150,7 @@ In Throne view, inspect the far figure from both seats. The lower silver point s
 ## Long online game
 
 With a built local Worker running, use `node tools/long-room.mjs`. An optional origin argument targets a deployed site and creates one real room. The script plays a fixed 126-ply game through the notation forms in two Chrome contexts, reloads the guest after ply 80 and checks both logs through checkmate. It reports synchronous WebSocket handler times for the last 26 moves with reduced motion enabled. Network transit, subsequent frames and input time are outside this measurement.
+
+## Reserve reactions
+
+In Throne view, enable the steady camera and play e4 d5 exd5 with Epic or Classic timing. After contact the near ranks rally while the other side bows in a wave across the bridges. Turn the board around to see the same response from the other seat. Blitz and Instant omit the capture wave. At a decisive ending the losing standards stay lowered. Both armies incline their colors on a draw. Reduced motion goes straight to the settled pose.

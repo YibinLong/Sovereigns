@@ -1,3 +1,4 @@
+import { settledBoard } from "./settled";
 import { expect, test } from "@playwright/test";
 
 test("the reserve formations animate only in Throne and respect reduced motion", async ({
@@ -39,4 +40,34 @@ test("the reserve formations animate only in Throne and respect reduced motion",
   await page.click("#general");
   await expect.poll(async () => tactical.equals(await flank())).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("the reserve standards remember a surrender after late loading and return upright on reset", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const flank = () =>
+    settledBoard(page, { x: 85, y: 273, width: 122, height: 68 });
+  const throne = async () => {
+    await page.click("#throne");
+    await expect(page.locator("canvas[data-horizon=ready]")).toHaveCount(1, {
+      timeout: 20000,
+    });
+  };
+  await page.goto("/");
+  await throne();
+  const opening = await flank();
+  await page.click("#journal");
+  await page.click("#resign");
+  await page.click("#confirm");
+  await expect(page.locator("output")).toHaveText("Veil wins");
+  const verdict = await flank();
+  expect(verdict.equals(opening)).toBe(false);
+  await page.reload();
+  await throne();
+  expect((await flank()).equals(verdict)).toBe(true);
+  await page.click("#new");
+  await page.click("#reset [value=new]");
+  await expect(page.locator("output")).toHaveText("Dawn to move");
+  expect((await flank()).equals(opening)).toBe(true);
 });

@@ -184,3 +184,11 @@ The initial client now binds controls, restores local play or connects to a room
 In e2e/startup.spec.ts, one test holds the court JavaScript while moving and flipping the board, then completes a selected move in 3D. A second keeps the renderer blocked for both guests while they join and trade moves. Screenshot comparisons now wait for a visible canvas because room connection alone no longer implies a rendered board. One alternating-camera screenshot comparison failed under parallel load, then passed four isolated repeats with the original byte equality check.
 
 The alternating-camera mismatch repeated under parallel load. The captured 620 × 480 images differed only at (455, 22), where blue changed from 188 to 187. Both lighting checks now use compareLighting with a maximum total absolute channel error of one over the full crop. Larger differences save both images. The startup test completes the pending e7 selection with a 3D click on e5.
+
+## Reserve reactions
+
+src/direction/reserves.ts samples the accepted capture and verdict timelines. The four values in the response uniform are progress, victorious faction (+1 Dawn, −1 Veil, 0 draw), file in world coordinates and whether to hold the pose. The court forwards the latest values if the horizon finishes loading late. Replay derives the final pose from the result without saving animation state.
+
+The formation worker packs deck height into negative color alpha for each standard and pole. For soldiers, U equals −0.1 minus height above the deck. Static roads remain at −1. The vertex shader bends distant bodies from the knee and turns flags around their bases in the existing host draw. This is a distance approximation. Review front-rank clearance and banner edges when changing road spacing. Directed Epic close-ups can put the reserves out of frame. Use steady camera for inspection.
+
+Verified type checks, lint, 73 unit tests, production build and 29 Chrome tests. Reviewed both sides of a draw. With an RTX 3070 at 1080p in steady Throne view, idle draws stayed at 237 and both knight captures measured 464 median draws. Browser callbacks averaged 78 and 80 per second, with p95 intervals of 20.8 and 14 ms.

@@ -65,9 +65,12 @@ export function buildHostGeometry() {
     size: number,
     cloth: Tint,
   ) {
+    const pole = positions.length / 3;
     shaft(x, z, y, 1.33 * size, 0.023, 0.023, gold);
     shaft(x, z, y + 1.32 * size, 0.127 * size, 0.081, 0.081, gold, 0.03);
     const start = positions.length / 3;
+    // Negative alpha carries the same deck pivot on pole, finial and fabric.
+    for (let k = pole; k < start; k++) colors[4 * k + 3] = y;
     for (let i = 0; i <= 24; i++)
       for (let j = 0; j <= 12; j++) {
         const u = i / 24,
@@ -81,7 +84,7 @@ export function buildHostGeometry() {
           y + size * (1.285 - 0.55 * v),
           z,
           cloth,
-          0,
+          y,
           v,
           u,
         );
@@ -159,6 +162,7 @@ export function buildHostGeometry() {
     ) {
       for (let i = 0; i < files; i++)
         for (let j = 0; j < ranks; j++) {
+          const boots = positions.length / 3;
           const px = x + (i - (files - 1) / 2) * 0.166 + 0.023 * random();
           const pz = z + (j - (ranks - 1) / 2) * 0.185 + 0.024 * random();
           const phase = random() * 6.283;
@@ -266,6 +270,10 @@ export function buildHostGeometry() {
               1,
             );
           }
+          // Encode each soldier's height above the deck in unused negative U.
+          // Boots stay planted during both the salute and the bow.
+          for (let k = boots; k < positions.length / 3; k++)
+            uvs[2 * k] = -0.1 - (positions[3 * k + 1] - y);
         }
     }
     for (const flank of [-1, 1]) {
