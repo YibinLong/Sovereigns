@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { makeHosts, prepareHosts } from "./hosts";
 import { makeThrone } from "./throne";
 import { sunbreak } from "./sunbreak";
-import type { Perspective } from "./perspective";
+import type { Perspective } from "../views";
 
 const vertexSource = `
 precision highp float;

@@ -9,7 +9,7 @@ import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
 import type { createCourt } from "./world/court";
 import { createMap } from "./map";
-import { views, type Perspective } from "./world/perspective";
+import { views, type Perspective } from "./views";
 import type { Square } from "chess.js";
 const status = document.querySelector("output")!;
 async function boot() {

@@ -7,12 +7,20 @@ test("play and select on Map while the 3D renderer is still downloading", async 
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/court-*.js", async (route) => {
+  const scripts = new Set<string>();
+  page.on("request", (req) => {
+    if (req.resourceType() === "script")
+      scripts.add(new URL(req.url()).pathname);
+  });
+  let engineRequested = false;
+  await page.route("**/engine-*.js", async (route) => {
+    engineRequested = true;
     await gate;
     await route.continue();
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   try {
+    await expect.poll(() => engineRequested).toBe(true);
     await expect(page.locator("#general")).toBeDisabled();
     await expect(page.locator("#arrival")).toBeVisible();
     await page.click("#early-map");
@@ -42,6 +50,12 @@ test("play and select on Map while the 3D renderer is still downloading", async 
   await expect(page.locator("output")).toHaveText("Dawn to move");
   await page.click("#journal");
   await expect(page.locator("#moves li span")).toHaveText(["1", "e4", "e5"]);
+  // After a release the old shader URLs may no longer exist.
+  expect(
+    [...scripts].filter((s) =>
+      /shader|shadowMap|\.fragment-|\.vertex-|\/wgsl-/i.test(s),
+    ),
+  ).toEqual([]);
 });
 
 test("invitation and both room seats work when the renderer never arrives", async ({

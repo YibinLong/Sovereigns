@@ -2,7 +2,13 @@
 
 **Planning baseline · 12 December 2026 · Windows desktop**
 
-Read [VISION.md](VISION.md) first. This is a proposed design. This repository tracks the design and first painting on main. The visual prototype is the next milestone. Recheck the working tree and installed versions on resumption. Current user instructions determine which milestone is authorized.
+Read [VISION.md](VISION.md) first. The following design records the original plan and verification targets. Local play and guest rooms are live. See [README.md](README.md) for setup, testing and deployment, and the latest entries in [PROGRESS.md](PROGRESS.md) for evidence and remaining limitations. The inventory below predates the project-local toolchain.
+
+## Runtime as of 14 December 2026
+
+The local session and the Cloudflare room share the TypeScript Match. A room serializes commands in one Durable Object and returns snapshots over WebSockets. The journal and Map can accept input while the dynamic court import is pending. Keep the list of views independent of camera math so a stalled engine cannot stall the controls.
+
+Vite groups Babylon and its WebGL shaders into one lazy engine file. The WebGPU shaders stay separate. The deployed renderer uses WebGL, and WebGPU remains unverified. Both Blender exports use core glTF 2.0. If an export starts using an extension, register its loader in `src/world/gltf.ts` and update the asset tests. Preserve the ability to play with a blocked engine request in `e2e/startup.spec.ts`.
 
 ## Scope and tradeoffs
 

@@ -204,3 +204,9 @@ Compared Chrome mixer recordings before and after the change. The first phrases 
 The journal, replay and room now use the same material check for resignation. A bare king cannot win. A lone knight cannot win against just queens and a king. Bishops confined to one square color need a pawn, knight or opposite-color bishop somewhere on the board to make mate possible. The test accounts for assisted mates but cannot detect every dead position caused by locked pieces or forced lines.
 
 Verified with 81 unit tests and 31 browser tests. The match log test plays 62 plies including a rook underpromotion, checks the draw preview and reloads the final position. Refresh both browsers after deploying a rules change because clients reconstruct results from recorded moves and declarations.
+
+## Renderer delivery
+
+During the rollout of #34 a browser still running the previous client requested two shader modules that failed to load. After propagation, both seats passed the 62-ply live draw and all six room tests passed. The new build brings WebGL shaders in with Babylon and removes unused glTF extensions. A tab that already loaded this engine can now compile its WebGL shaders without further script requests. This does not retain old entry files or migrate clients across rules changes.
+
+With fresh Chrome contexts, intercepted local assets and reduced motion at 1152 × 720, General through Throne requested 7 distinct JavaScript files versus 44 previously. Summing gzip sizes of those files gave 650,132 versus 778,555 bytes. This excludes art and audio. Throne screenshots differed by at most one level in any channel. The engine alone is 600 KB gzipped and still triggers Vite's chunk warning. Type checks, lint, 83 unit tests, a production build and 31 Chrome tests passed, including playing on Map with the engine held back.
