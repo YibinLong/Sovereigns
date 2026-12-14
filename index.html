@@ -14,6 +14,18 @@
       aria-label="Tactical map. Use arrow keys to navigate and Enter to select."
       hidden
     ></section>
+    <section id="arrival" inert aria-label="Loading the 3D court">
+      <svg viewBox="0 0 120 120" width="100" height="100" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="60" cy="60" r="44" stroke-dasharray="1 3.32" stroke-width="6"/>
+        <circle cx="60" cy="60" r="38"/>
+        <path d="M60 1l3 20-3 11-3-11zM60 119l3-20-3-11-3 11zM1 60l20-3 11 3-11 3zM119 60l-20-3-11 3 11 3z"/>
+        <path d="M60 35l5 19 18 6-18 6-5 19-5-19-18-6 18-6z" fill="currentColor"/>
+        <path d="M35 35l25 14 25-14-14 25 14 25-25-14-25 14 14-25z"/>
+      </svg>
+      <h2>The Valley of Kings</h2>
+      <p>The 3D court is loading</p>
+      <button id="early-map">Play now on Map</button>
+    </section>
     <header>
       <h1>
         <svg
@@ -31,14 +43,14 @@
       </h1>
       <output aria-live="polite">Assembling armies…</output>
       <span id="ending" role="status" hidden></span>
-      <div class="match-actions">
+      <div class="match-actions" inert>
         <button id="challenge">Invite friend</button
         ><button id="rematch" aria-haspopup="dialog" aria-live="polite" hidden>Rematch</button
         ><button id="journal">Match log</button
         ><button id="new">New match</button>
       </div>
     </header>
-    <footer>
+    <footer inert>
       <div>
         <small id="seat">Local match</small><em>The Valley of Kings</em>
       </div>
@@ -58,13 +70,15 @@
         <button
           aria-pressed="true"
           id="general"
+          disabled
           title="Drag to orbit · Select General to reset"
         >
           General</button
-        ><button aria-pressed="false" id="throne">Throne</button
+        ><button aria-pressed="false" id="throne" disabled>Throne</button
         ><button
           aria-pressed="false"
           id="mortal"
+          disabled
           title="Explore from the ranks"
         >
           Mortal</button

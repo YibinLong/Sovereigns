@@ -7,7 +7,7 @@ import { installPreferences } from "./preferences";
 import { installLog, label } from "./journal";
 import { LocalSession } from "./session/local";
 import { type MoveIntent } from "./core/match";
-import { createCourt } from "./world/court";
+import type { createCourt } from "./world/court";
 import { createMap } from "./map";
 import { views, type Perspective } from "./world/perspective";
 import type { Square } from "chess.js";
@@ -20,31 +20,10 @@ async function boot() {
   let match = remote?.game ?? session.game;
   let concluded = !!match.result;
   let selected: Square | undefined;
-  let ready = false;
+  let court: Awaited<ReturnType<typeof createCourt>> | undefined;
+  const arrival = document.querySelector<HTMLElement>("#arrival")!;
   const diagram = document.querySelector<HTMLElement>("#diagram")!;
   const map = createMap(select);
-  const court = await createCourt(
-    document.querySelector("canvas")!,
-    preferences,
-    (s) => {
-      if (ready) select(s);
-    },
-  )
-    .then(async (scene) => {
-      scene.sync(match);
-      await scene.ready();
-      return scene;
-    })
-    .catch((error) => {
-      console.warn("3D board unavailable. Using Map.", error);
-      for (const id of views) {
-        const button = document.querySelector<HTMLButtonElement>("#" + id)!;
-        button.disabled = true;
-        button.title = "3D unavailable · reload to retry";
-      }
-      return undefined;
-    });
-  ready = true;
   const tempo = document.querySelector<HTMLSelectElement>("#pace")!;
   const skip = document.querySelector<HTMLButtonElement>("#skip")!;
   const canvas = document.querySelector("canvas")!;
@@ -96,7 +75,10 @@ async function boot() {
     notice.hidden = !message;
     notice.textContent = message;
     const mode =
-      (animate || declaration) && !preferences.reduced && perspective !== "map"
+      court &&
+      (animate || declaration) &&
+      !preferences.reduced &&
+      perspective !== "map"
         ? pace(tempo.value)
         : "Instant";
     court?.sync(match, mode, declaration);
@@ -214,6 +196,7 @@ async function boot() {
         .setAttribute("aria-pressed", String(id === next));
     document.querySelector<HTMLElement>("#guide")!.hidden = next !== "mortal";
     diagram.hidden = next !== "map";
+    arrival.hidden = !!court || next === "map";
     court?.view(next === "map" ? "general" : next, flip);
     if (next === "map") {
       document.querySelector<HTMLElement>("#rim")!.hidden = true;
@@ -221,12 +204,15 @@ async function boot() {
       map.draw(match, flip, selected);
     }
   }
-  if (!court) show("map");
+  document.querySelector<HTMLButtonElement>("#early-map")!.onclick = () =>
+    document.querySelector<HTMLButtonElement>("#map")!.click();
   for (const id of modes)
     document.querySelector<HTMLButtonElement>("#" + id)!.onclick = () => {
       show(id);
-      if (id === "map")
+      if (id === "map") {
+        if (!remote) status.value = label(match.result, match);
         diagram.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+      }
     };
   document.querySelector<HTMLButtonElement>("#flip")!.onclick = () => {
     court?.skip();
@@ -320,7 +306,45 @@ async function boot() {
     document.querySelector("#new")!.textContent = "Local match";
     onRoom(false, false);
     void remote.start();
-  } else render();
+  } else {
+    render();
+    status.value = "Assembling armies…";
+  }
+  for (const el of document.querySelectorAll<HTMLElement>(
+    "#arrival, .match-actions, footer",
+  ))
+    el.inert = false;
+
+  // The room, journal and tactical board stay usable while the renderer
+  // downloads. A player may even finish a game during shader compilation.
+  try {
+    const { createCourt } = await import("./world/court");
+    const scene = await createCourt(canvas, preferences, (s) => {
+      if (court && perspective !== "map") select(s);
+    });
+    const initial = match,
+      ply = match.ply,
+      finished = !!match.result;
+    scene.view("general", flip);
+    scene.sync(match);
+    await scene.ready();
+    if (initial !== match || ply !== match.ply || finished !== !!match.result)
+      scene.sync(match);
+    scene.mark(selected, selected ? match.legal(selected) : []);
+    court = scene;
+    for (const id of views)
+      document.querySelector<HTMLButtonElement>("#" + id)!.disabled = false;
+    show(perspective);
+  } catch (error) {
+    console.warn("3D board unavailable. Using Map.", error);
+    for (const id of views) {
+      const button = document.querySelector<HTMLButtonElement>("#" + id)!;
+      button.disabled = true;
+      button.title = "3D unavailable · reload to retry";
+    }
+    show("map");
+  }
+  if (!remote) status.value = label(match.result, match);
 }
 boot().catch((error) => {
   console.error(error);

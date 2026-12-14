@@ -6,6 +6,8 @@ export async function settledBoard(
   page: Page,
   clip = { x: 270, y: 125, width: 620, height: 480 },
 ) {
+  // An online seat can connect while the 3D renderer is still downloading.
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
