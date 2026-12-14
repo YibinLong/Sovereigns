@@ -1,4 +1,10 @@
 import { direct, rest, type Actor } from "../direction/direct";
+import {
+  captureSignal,
+  restSignal,
+  verdictSignal,
+  type Signal,
+} from "../direction/reserves";
 import { MotionScale } from "./motionScale";
 import { royalState, royalPose, responseDuration } from "../direction/royal";
 import { verdict } from "./verdict";
@@ -75,6 +81,11 @@ export async function createCourt(
   let sovereigns: Awaited<ReturnType<typeof makeSovereigns>> | undefined;
   let loadingGods = false;
   let defeated: "w" | "b" | undefined;
+  let signal = restSignal;
+  function respond(next: Signal) {
+    signal = next;
+    sovereigns?.respond?.(...next);
+  }
   let dirty = true;
   const viewpoint = new Viewpoint();
   function redraw() {
@@ -102,6 +113,7 @@ export async function createCourt(
         .then((loaded) => {
           sovereigns = loaded;
           loaded.view(viewpoint.mode, viewpoint.flip, defeated);
+          loaded.respond?.(...signal);
           dirty = true;
         })
         .catch((error) => console.warn("Distant scenery unavailable", error))
@@ -293,6 +305,7 @@ export async function createCourt(
     }));
     const history = game.history;
     const royal = royalState(game);
+    respond(restSignal);
     if (defeated) {
       defeated = undefined;
       sovereigns?.view(viewpoint.mode, viewpoint.flip);
@@ -375,6 +388,7 @@ export async function createCourt(
     }
     function finalPosition() {
       finishPromotion();
+      respond(verdictSignal(royal, 1));
       if (canvas.dataset.ceremony) {
         ceremony.clear();
         delete canvas.dataset.ceremony;
@@ -403,11 +417,14 @@ export async function createCourt(
               ? Math.min(1, elapsed / Math.min(travel, 1250))
               : 0;
           if (action && elapsed < travel) {
+            if (move?.capture)
+              respond(captureSignal(move, mode, elapsed / travel));
             action.frame(elapsed / travel);
             formation?.(elapsed / travel);
             return;
           }
           if (ascend && move && action && elapsed < travel + ascend) {
+            respond(restSignal);
             const phase = (elapsed - travel) / ascend;
             const { from, to } = move.move;
             if (!promoting) {
@@ -436,6 +453,7 @@ export async function createCourt(
           finishPromotion();
           if (!royal || !response) return;
           const progress = (elapsed - travel - ascend) / response;
+          respond(verdictSignal(royal, progress));
           royalPose(royal, actors, progress);
           if (!cinematic) ceremony.display(royal, flashes ? progress : 1);
           if (cinematic && royal.kind === "surrender") {
