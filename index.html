@@ -5,6 +5,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Sovereigns · The Valley of Kings</title>
+    <script>
+      // The entry module itself can be unavailable during a network outage.
+      // Keep the invitation fragment intact and let the player retry.
+      window.addEventListener("launchfailed", () => {
+        function offerRetry() {
+          const arrival = document.querySelector("#arrival");
+          document.querySelector("output").value = "Game unavailable";
+          arrival.querySelector("p").textContent = "The game could not start";
+          const button = arrival.querySelector("button");
+          button.textContent = "Retry";
+          button.onclick = () => location.reload();
+          arrival.hidden = false;
+          arrival.inert = false;
+        }
+        if (document.readyState === "loading")
+          document.addEventListener("DOMContentLoaded", offerRetry, { once: true });
+        else offerRetry();
+      }, { once: true });
+      window.addEventListener("error", (event) => {
+        const script = event.target;
+        if (script instanceof HTMLScriptElement && script.type === "module")
+          window.dispatchEvent(new Event("launchfailed"));
+      }, true);
+    </script>
   </head>
   <body>
     <canvas aria-label="Valley of Kings chessboard"></canvas>

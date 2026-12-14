@@ -83,6 +83,10 @@ The Worker checks origin and routes each room to a SQLite-backed Durable Object.
 
 Deploy with `npm run deploy` from a verified checkout and authorized Wrangler session. Review the target name and active account before deploying. No API key or password belongs in this repository.
 
+Use the same checkout for consecutive deployments. The deploy script builds fresh, adds the previous release's hashed JavaScript and CSS to the upload, then updates `.tools/releases/previous.gz` only after Wrangler succeeds. This allows a browser holding the previous HTML to finish loading. A new checkout without that cache starts with one release. Direct Wrangler deployments bypass retention. Keep the cache local and separate for each target. Reload both seats after rules changes.
+
+If the game script fails to load, use **Retry**. The invitation stays in the address until the guest joins. Avoid sharing the address after sending an invitation to its intended recipient.
+
 ## Settings
 
 Open **Settings** beside Tempo. Keep the camera steady to retain Epic timing without close-ups. Disable flashes and sparks to hide magical inscriptions, bursts and falling stars while preserving the check markers. Reduce motion skips move animations and pauses ambient action. Your system's reduced-motion preference always takes priority.
