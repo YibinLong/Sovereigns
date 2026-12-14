@@ -8,6 +8,7 @@ body {
   font-family: Georgia, serif;
 }
 body:has(canvas[data-view="throne"]) {
+  --lower-shade: #080d196e;
   background-image:
     radial-gradient(
       ellipse 29vh 17vh at calc(50% + 28vh) 15%,
@@ -34,7 +35,12 @@ body::after {
   position: fixed;
   inset: 0;
   background:
-    linear-gradient(#080d19b8, transparent 17%, transparent 79%, #080d19da),
+    linear-gradient(
+      #080d19b8,
+      transparent 17%,
+      transparent 79%,
+      var(--lower-shade, #080d19da)
+    ),
     radial-gradient(ellipse, transparent 53%, #10111c66);
   pointer-events: none;
 }

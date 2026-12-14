@@ -25,3 +25,39 @@ export async function settledBoard(
     .toBe(true);
   return board;
 }
+// Compare mean channel differences. Single-level rounding at antialiased
+// edges can change the PNG even with an identical hand pose.
+export function difference(
+  page: Page,
+  a: Buffer,
+  b: Buffer,
+  metric: "mean" | "max" = "mean",
+) {
+  return page.evaluate(
+    async ({ images, metric }) => {
+      const [left, right] = await Promise.all(
+        images.map(async (src) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + src;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(image, 0, 0);
+          return ctx.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      if (metric === "max")
+        return left.reduce(
+          (max, v, i) => Math.max(max, Math.abs(v - right[i])),
+          0,
+        );
+      return (
+        left.reduce((sum, v, i) => sum + Math.abs(v - right[i]), 0) /
+        left.length
+      );
+    },
+    { metric, images: [a.toString("base64"), b.toString("base64")] },
+  );
+}
