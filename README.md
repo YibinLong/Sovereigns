@@ -144,3 +144,7 @@ For moving cloth, play e4 e5 Bc4 Nc6 Qh5 Nf6 and switch to Epic for Qxf7#. Watch
 Rebuild the distant figures with `& $env:BLENDER_EXE -b --factory-startup --python-exit-code 1 -P tools/sovereigns.py`. In the Mask and Court objects, Pigment alpha is a surface identifier. Use 0 for woven fabric, 0.25 for Veil's sky, 0.5 for Dawn's eclipse and 1 for ordinary surfaces. Each triangle needs a single identifier. The foreground Throne mesh uses a different shader and convention.
 
 In Throne view, inspect the far figure from both seats. The lower silver point should meet the clasp without disappearing into the robe. The dark sun should sit inside the gold arcade. Check the slow drift over several seconds with motion enabled, then verify that both effects freeze with reduced motion.
+
+## Long online game
+
+With a built local Worker running, use `node tools/long-room.mjs`. An optional origin argument targets a deployed site and creates one real room. The script plays a fixed 126-ply game through the notation forms in two Chrome contexts, reloads the guest after ply 80 and checks both logs through checkmate. It reports synchronous WebSocket handler times for the last 26 moves with reduced motion enabled. Network transit, subsequent frames and input time are outside this measurement.

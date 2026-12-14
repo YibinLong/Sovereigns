@@ -98,3 +98,52 @@ test("50 moves allow a claim, 75 end the game unless the last move mates", () =>
   const other = new Match("7k/8/6K1/8/8/8/8/R7 w - - 149 80");
   expect(play(other, "a1", "a8").result?.reason).toBe("checkmate");
 });
+
+test("online updates reuse matching history and keep repetition counts through a draw", () => {
+  const source = new Match();
+  const client = new Match();
+  for (let i = 0; i < 4; i++) {
+    for (const [from, to] of [
+      ["g1", "f3"],
+      ["g8", "f6"],
+      ["f3", "g1"],
+      ["f6", "g8"],
+    ] as const) {
+      play(source, from, to);
+      const first = client.history[0];
+      expect(client.tryAppend(source.save())).toBe(true);
+      if (first) expect(client.history[0]).toBe(first);
+      expect(client.repetitions).toBe(source.repetitions);
+      expect(client.fen).toBe(source.fen);
+      expect(client.tryAppend(source.save())).toBe(false);
+    }
+  }
+  expect(client.result).toEqual({ reason: "fivefold" });
+});
+
+test("divergence, gaps, stale orders and declarations cannot silently append", () => {
+  const client = new Match(),
+    source = new Match();
+  play(client, "e2", "e4");
+  const before = client.save();
+  play(source, "d2", "d4");
+  play(source, "e7", "e5");
+  expect(client.tryAppend(source.save())).toBe(false);
+  const aligned = new Match();
+  expect(aligned.tryAppend(source.save())).toBe(false);
+  play(aligned, "d2", "d4");
+  const stale = source.save();
+  stale.moves[1] = { ...stale.moves[1], expectedPly: 0 };
+  expect(aligned.tryAppend(stale)).toBe(false);
+  const duplicate = source.save();
+  duplicate.moves[1] = { ...duplicate.moves[1], id: "0" };
+  expect(aligned.tryAppend(duplicate)).toBe(false);
+  const illegal = source.save();
+  illegal.moves[1] = { ...illegal.moves[1], to: "e4" };
+  expect(() => aligned.tryAppend(illegal)).toThrow(/Illegal/);
+  expect(aligned.ply).toBe(1);
+  source.declare({ kind: "agreement" });
+  expect(aligned.tryAppend(source.save())).toBe(false);
+  expect(aligned.ply).toBe(1);
+  expect(client.save()).toEqual(before);
+});

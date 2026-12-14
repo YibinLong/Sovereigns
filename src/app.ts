@@ -271,7 +271,7 @@ async function boot() {
     const newRound = round !== (state?.round ?? 1);
     round = state?.round ?? 1;
     // Offer updates must not cut short a verdict or close the match log.
-    if (changed && (first || newRound || !match.result)) {
+    if (changed && (first || newRound || !concluded)) {
       for (const d of document.querySelectorAll<HTMLDialogElement>(
         "dialog[open]:not(#mixer)",
       )) {

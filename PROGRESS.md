@@ -170,3 +170,9 @@ Reviewed both seats in Throne and Mortal. The first veil intersected the mantle.
 The room stores a round number and an optional rematch proposal. Older records default to round one. Cookies, socket tags, presence checks and command acknowledgments use the original room identity. Table.color maps that identity to the current playing side for commands and snapshots. Keep versions monotonic across rounds to reject delayed orders. The room retains only the current game and expires seven days after creation.
 
 An offer leaves the verdict and open journal alone. Only an accepted rematch replaces the record and resets orientation. Unit tests cover withdrawn, declined and stale commands, two side swaps and restoration. The two-browser scenario in e2e/rooms.spec.ts checks reload during an offer, a declined challenge, log continuity, Map rotation and opening moves from both new seats.
+
+## Online history reuse
+
+Both clients still receive complete authoritative records. Match.tryAppend compares the starting position and every prior move including IDs and promotions. Only one new move in the same round can advance the current Match in place. It goes through normal legality and repetition checks. Initial load, divergence, missing moves, declarations and rematches use full restoration. The app tests the last rendered conclusion to avoid suppressing a newly applied checkmate.
+
+On the same Windows machine with a local Worker, tools/long-room.mjs measured around 44 ms per late-game message before the change and around 1.8 ms after it, with p95 falling from 60–62 ms to 11–12 ms. One early baseline run stopped during development at Qb6. The complete baseline and optimized runs both verified all 126 plies from both seats after a guest reload. The initial restore and wire size still grow with game length. Restart local Wrangler after rebuilding if Windows drops its dist directory watcher.
