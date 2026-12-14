@@ -233,6 +233,34 @@ export class Match {
       declaration: structuredClone(this.#ending?.declaration),
     };
   }
+  // Only extend an identical history by one legal move. A reconnect may
+  // carry a different line, a declaration or several missing moves.
+  tryAppend(record: RecordV1) {
+    if (
+      record.version !== 1 ||
+      record.initialFen !== this.#initialFen ||
+      record.declaration !== undefined ||
+      this.#ending ||
+      record.moves.length !== this.ply + 1
+    )
+      return false;
+    for (const { move } of this.#events.values()) {
+      const other = record.moves[move.expectedPly];
+      if (
+        other.id !== move.id ||
+        other.expectedPly !== move.expectedPly ||
+        other.from !== move.from ||
+        other.to !== move.to ||
+        other.promotion !== move.promotion
+      )
+        return false;
+    }
+    const next = record.moves[this.ply];
+    if (next.expectedPly !== this.ply || this.#events.has(next.id))
+      return false;
+    this.play(next);
+    return true;
+  }
   static restore(record: RecordV1) {
     if (
       record.version !== 1 ||
