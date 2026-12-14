@@ -4,7 +4,7 @@
 
 Build a desktop-first browser game for two friends. Play standard chess on the same computer, then eventually across the world through a shared link. Make the player feel the composure of a great general and the unsettling power of a god. A personal game we love playing is the first measure of success. A polished public game is a possible next step.
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) for the proposed implementation, machine inventory and milestones. This brief records the direction agreed in conversation. Names, lore details, timings and specific scenes are working ideas. The first concept painting appears below. Game development is still ahead.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for the implementation, machine inventory and milestones. This brief records the direction agreed in conversation. Names, lore details, timings and specific scenes are working ideas. The first concept painting appears below. See [README.md](README.md) for the playable game.
 
 ## The view from the throne
 

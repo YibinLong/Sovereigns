@@ -3,8 +3,7 @@ import { expect, test } from "vitest";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
-import "@babylonjs/loaders/glTF/2.0";
-import "@babylonjs/loaders/glTF/glTFFileLoader";
+import "../src/world/gltf";
 
 // Exercise the same GLB importer as the browser. Losing vertex alpha on
 // export would silently turn the fabric shader off on one or both gods.

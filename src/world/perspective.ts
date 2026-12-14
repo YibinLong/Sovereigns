@@ -1,8 +1,7 @@
+import type { Perspective } from "../views";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 
-export const views = ["general", "throne", "mortal"] as const;
-export type Perspective = (typeof views)[number];
 const bound = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 

@@ -1,3 +1,4 @@
+import type { Perspective } from "../views";
 import { direct, rest, type Actor } from "../direction/direct";
 import {
   captureSignal,
@@ -29,14 +30,13 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/core/Culling/ray";
-import "@babylonjs/loaders/glTF/2.0";
-import "@babylonjs/loaders/glTF/glTFFileLoader";
+import "./gltf";
 import { SQUARES, type Square } from "chess.js";
 import type { Match, MoveIntent } from "../core/match";
 import type { Preferences } from "../preferences";
 import { coordinates, squareAt } from "./grid";
 import { notation } from "./notation";
-import { Viewpoint, installNavigation, type Perspective } from "./perspective";
+import { Viewpoint, installNavigation } from "./perspective";
 
 export async function createCourt(
   canvas: HTMLCanvasElement,
