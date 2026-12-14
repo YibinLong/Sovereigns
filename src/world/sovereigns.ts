@@ -254,11 +254,15 @@ export async function makeSovereigns(
     },
     tick(now: number) {
       if (activeIndex < 0 || document.hidden) return false;
-      const ambient = !preferences.reduced && now - lastFrame >= 1000 / 25;
+      // Draw the resting frame once before idling. Both sides must reset,
+      // including the hidden mask that a later board flip will reveal.
+      const ambient = preferences.reduced
+        ? lastFrame !== 0
+        : now - lastFrame >= 1000 / 25;
       if (ambient) {
-        lastFrame = now;
-        hosts?.tick(now / 1000);
-        gods[activeIndex].cloth.setFloat("clock", now / 1000);
+        lastFrame = preferences.reduced ? 0 : now;
+        hosts?.tick(lastFrame / 1000);
+        for (const god of gods) god.cloth.setFloat("clock", lastFrame / 1000);
       }
       if (reaction === -Infinity) return ambient;
       const phase = Math.min(1, (now - reaction) / 2100);

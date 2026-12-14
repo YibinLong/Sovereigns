@@ -103,3 +103,34 @@ test("water flows under the near arch and each seat has its own banner", async (
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(movement).toBeGreaterThan(10);
 });
+
+test("switching off motion restores the same two courts as a still launch", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.click("#throne");
+  await page.waitForSelector("canvas[data-horizon=ready]");
+  const clip = { x: 30, y: 85, width: 1070, height: 210 };
+  const sky = () => settledBoard(page, clip);
+  const dawn = await sky();
+  await page.click("#flip");
+  const veil = await sky();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const movement = (still: Buffer) =>
+    expect
+      .poll(async () =>
+        difference(page, still, await page.screenshot({ clip })),
+      )
+      .toBeGreaterThan(0.1);
+  await movement(veil);
+  await page.click("#flip");
+  await movement(dawn);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#reduce")).toBeDisabled();
+  // A few antialiased edges shift on camera resets. Compare mean channel
+  // error across the same crop used to establish visible motion above.
+  expect(await difference(page, dawn, await sky())).toBeLessThan(0.01);
+  await page.click("#flip");
+  expect(await difference(page, veil, await sky())).toBeLessThan(0.01);
+});
