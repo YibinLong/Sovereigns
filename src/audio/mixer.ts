@@ -128,6 +128,8 @@ export function installAudio() {
   const mute = document.querySelector<HTMLButtonElement>("#mute")!;
   const key = "sovereigns.audio";
   let audio: ReturnType<typeof setup> | undefined;
+  let pendingChoice = false;
+  const choice = { sound: "choose", gain: 0.55, time: 0 } as const;
   let levels = dynamics(0, 0, false, false);
   let muted = false;
   let ended: boolean | undefined;
@@ -155,15 +157,30 @@ export function installAudio() {
         audio = setup(new AudioContext(), bank);
         audio.mood(levels);
         mix();
+        if (pendingChoice) audio.play(choice);
+        pendingChoice = false;
       }
       if (audio.ctx.state === "suspended")
         void audio.ctx.resume().catch(() => {});
     } catch {
       music.disabled = effects.disabled = mute.disabled = true;
       mute.textContent = "No audio";
-      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("pointerdown", pointer);
+      window.removeEventListener("click", afterClick);
       window.removeEventListener("keydown", unlock);
     }
+  }
+  // Opening the device can block several frames. Give the first selection
+  // a paint before starting audio, unless another order is already arriving.
+  function pointer(event: PointerEvent) {
+    if (audio || pendingChoice || !(event.target instanceof HTMLCanvasElement))
+      unlock();
+  }
+  function afterClick(event: MouseEvent) {
+    if (!audio && !muted && event.target instanceof HTMLCanvasElement)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => setTimeout(unlock, 0)),
+      );
   }
   function save() {
     mix();
@@ -181,7 +198,8 @@ export function installAudio() {
     }
   }
   mix();
-  window.addEventListener("pointerdown", unlock);
+  window.addEventListener("pointerdown", pointer);
+  window.addEventListener("click", afterClick);
   window.addEventListener("keydown", unlock);
   document.addEventListener("visibilitychange", mix);
   music.oninput = effects.oninput = save;
@@ -191,7 +209,10 @@ export function installAudio() {
     save();
   };
   return {
-    choose: () => audio?.play({ sound: "choose", gain: 0.55, time: 0 }),
+    choose() {
+      if (audio) audio.play(choice);
+      else pendingChoice = !muted;
+    },
     cancel: () => audio?.cancel(),
     update(
       game: Match,
@@ -200,6 +221,7 @@ export function installAudio() {
       flip: boolean,
       live: boolean,
     ) {
+      pendingChoice = false;
       const history = game.history;
       const last = history.at(-1);
       const result = game.result;

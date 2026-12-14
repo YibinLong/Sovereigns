@@ -124,3 +124,48 @@ test("skipping a queen loss cancels its chant and restores the score without mov
   await page.click("#sound");
   await expect(page.locator("#music")).toHaveValue("31");
 });
+
+test("the first board selection gets a frame before audio opens and plays its cue once", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let frame = false;
+    window.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof HTMLCanvasElement)
+          requestAnimationFrame(() => {
+            frame = true;
+          });
+      },
+      true,
+    );
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        document.body.dataset.device = frame ? "after" : "before";
+        this.onstatechange = () => {
+          document.body.dataset.audioState = this.state;
+        };
+        document.body.dataset.audioState = this.state;
+      }
+    };
+    const play = AudioBufferSourceNode.prototype.start;
+    let choices = 0;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (Math.abs((this.buffer?.duration ?? 0) - 0.34) < 0.001)
+        document.body.dataset.choices = String(++choices);
+      return play.apply(this, args);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#general")).toBeEnabled({ timeout: 15000 });
+  await page.mouse.click(612, 490);
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-device", "after");
+  await expect(body).toHaveAttribute("data-audio-state", "running");
+  await expect(body).toHaveAttribute("data-choices", "1");
+  await page.mouse.click(610, 370);
+  await expect(page.locator("output")).toHaveText("Veil to move");
+  await expect(body).toHaveAttribute("data-choices", "1");
+});
