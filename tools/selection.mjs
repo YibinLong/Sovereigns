@@ -8,6 +8,22 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype;
+    const locate = proto.getUniformLocation;
+    const use = proto.useProgram;
+    const orders = new WeakSet();
+    let drawing = false;
+    proto.getUniformLocation = function (program, name) {
+      if (name === "orderKind") orders.add(program);
+      return locate.call(this, program, name);
+    };
+    proto.useProgram = function (program) {
+      drawing = orders.has(program);
+      return use.call(this, program);
+    };
+    window.drawingOrders = () => drawing;
+  });
   await page.goto(process.argv[2] ?? "http://127.0.0.1:4173");
   await page.waitForSelector("#general:enabled");
   await page.evaluate(() => {
@@ -36,8 +52,7 @@ try {
     });
     gl.drawElements = function (...args) {
       draw.apply(this, args);
-      // Index count of the selection torus (48 segments plus seam).
-      if (!sample || args[1] !== 6 * 49 * 49) return;
+      if (!sample || !window.drawingOrders()) return;
       const current = sample;
       sample = undefined;
       current.submit = performance.now() - current.start;
