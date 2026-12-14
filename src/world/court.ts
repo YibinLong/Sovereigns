@@ -9,6 +9,7 @@ import { makeSovereigns } from "./sovereigns";
 import { makeRetinue } from "./retinue";
 import { weatherStone } from "./stone";
 import { battlefield } from "./battlefield";
+import { makeMantle } from "./mantle";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -218,6 +219,7 @@ export async function createCourt(
         : undefined;
     return {
       root: instance,
+      mantle: makeMantle(joint("Mantle", torso ?? body), shadows),
       body,
       arm,
       torso,

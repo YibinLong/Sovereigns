@@ -152,3 +152,9 @@ Reviewed both seats and a 21:9 viewport. Extended the outer cliff foundations to
 Rebuilt public/court.glb in Blender 4.5.17. The new export is 5,639,516 bytes. The 12 champion models have sculpted mask panels, enamel details, raised shoulder trim and role-specific mantle embroidery. Inspected the two ranks in grayscale, the Mortal camera and Epic pawn, cavalry and queen captures. The court measures each template once so foreground clearance accounts for the royal standard and plumes. The height is a rest-pose bound. Animated off-axis limbs can still overlap the camera in crowded positions.
 
 The Throne-to-General comparison recorded one differing blue channel at one pixel on three runs. The test now permits a total absolute error of one across the whole RGBA crop and saves larger mismatches to the Playwright output directory. All five repeats passed. Capture and promotion comparisons remain byte-exact.
+
+## Moving mantles
+
+The Blender export now separates cloth and embroidery from the torso and adds rings along the pleats. A 12-link spring chain in src/direction/mantle.ts samples movement, turn and strike once per shot. The renderer shares resting meshes and reuses private buffers for moving actors. Castling moves both mantles. The system approximates fabric motion without collisions or idle wind.
+
+Type checks, lint, 67 unit tests, production build and 25 Chrome tests passed. Inspected castling and the queen capture. In consecutive RTX 3070 Throne runs at 1080p, the previous release recorded 89 and 92 callbacks per second during two knight captures. The new preview recorded 78 and 83 with median intervals of 13.9 ms and p95 of 20.8 and 14 ms. Draw counts increased from 213 to 237 at rest and from 412 to 464 during captures. Consider batching the resting fabric if further detail pushes frame times up.

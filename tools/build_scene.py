@@ -250,8 +250,12 @@ def sentinel(root):
 def mantle(width, hem, depth):
     # Pleats flare away from the back. A contrasting border follows the hem.
     y = -.096-depth
-    loft(cloth,[(hem,width,.082,y),(hem+.07,width*.97,.084,y+.012),
-                (.46+dz,.164,.071,-.091),(.542+dz,.152,.054,-.079)],count=32,folds=.117)
+    # Distribute rings along the fall so the moving hem bends in an arc.
+    def drape(t):
+        return ((hem+.07)*(1-t)+(.46+dz)*t,width*.97*(1-t)+.164*t,
+                .084*(1-t)+.071*t,(y+.012)*(1-t)-.091*t)
+    loft(cloth,[(hem,width,.082,y)]+[drape(i/8) for i in range(9)]+
+         [(.542+dz,.152,.054,-.079)],count=32,folds=.117)
     loft(trim,[(hem+.013,width*1.01,.086,y),(hem+.032,width,.086,y+.004)],count=32,folds=.117)
     # Map embroidery to the actual pleat edges. One unit across equals
     # one facet, and t runs from the hem border to the shoulder blades.
@@ -260,10 +264,8 @@ def mantle(width, hem, depth):
         def point(i):
             a=i*pi/16
             r=1+.117*cos(8*a)
-            w=width*.97*(1-t)+.164*t
-            d=.084*(1-t)+.071*t
-            return Vector((w*r*sin(a),(y+.012)*(1-t)-.091*t-d*r*cos(a)-.008,
-                           (hem+.07)*(1-t)+(.46+dz)*t))
+            h,w,d,center=drape(t)
+            return Vector((w*r*sin(a),center-d*r*cos(a)-.008,h))
         return point(j).lerp(point(j+1),u-j)
 
     def thread(a,b,thickness=.0055):
@@ -272,7 +274,7 @@ def mantle(width, hem, depth):
         size=(dx*dx+dy*dy)**.5
         du=-dy*thickness/(size*.037)
         dt=dx*thickness/(size*(.39+dz-hem))
-        steps=1+int(abs(b[0]-a[0])*4)
+        steps=1+int(abs(b[0]-a[0])*4+abs(b[1]-a[1])*14)
         rows=[]
         for i in range(steps+1):
             t=i/steps
@@ -578,19 +580,20 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
         solid(cloth,(0,0,.091),(.406,.406,.008),24)
         finish(side+role+'Base',root)
         dz = dict(p=.046,n=.335,b=.135,k=.213,q=.181,r=.174)[role]
+        shape=dict(n=(.132,.501,.082),r=(.219,.307,.102),p=(.139,.249,.063),
+                   b=(.145,.128,.046),q=(.276,.128,.106),k=(.237,.128,.106))
+        mantle(*shape[role])
+        finish(side+role+'Mantle',root)
 
         def part(m,x,y,z,w,d,h,sides=8,top=1,tilt=0):
             solid(m,(x,y,z+dz),(w,d,h),sides,top,tilt)
 
         if role=='n':
             horse(root)
-            mantle(.132,.501,.082)
         elif role=='r':
             sentinel(root)
-            mantle(.219,.307,.102)
         elif role=='p':
             infantry(root)
-            mantle(.139,.249,.063)
         else:
             for s in (-1,1):
                 x=s*.082
@@ -601,7 +604,6 @@ for side,armor,cloth,trim in [('w',ivory,blue,gold),('b',iron,red,silver)]:
             court_dress(w)
             if role=='k':
                 finish(side+role+'Body',root)
-            mantle(dict(b=.145,q=.276,k=.237)[role],.128,.106 if role in 'qk' else .046)
 
         width=.207 if role=='r' else .118
         loft(armor,[(.308+dz,width,.095,0),(.38+dz,width*.91,.098,0),
