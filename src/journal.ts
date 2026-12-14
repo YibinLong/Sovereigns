@@ -10,6 +10,7 @@ import {
 const drawLabels = {
   stalemate: "stalemate",
   "insufficient-material": "insufficient material",
+  "no-mating-material": "no mating material",
   fivefold: "fivefold repetition",
   "75-move": "75-move rule",
   threefold: "threefold repetition",
@@ -146,11 +147,18 @@ export function installLog(
       failed(e);
     }
   };
-  button("resign").onclick = () =>
-    confirm(side(remote?.seat ?? current().turn) + " resigns?", {
-      kind: "resign",
-      by: remote?.seat ?? current().turn,
-    });
+  button("resign").onclick = () => {
+    const by = remote?.seat ?? current().turn;
+    const result = current().resignation(by);
+    confirm(
+      "winner" in result
+        ? side(by) + " resigns?"
+        : "Resign for a draw? " +
+            side(by === "w" ? "b" : "w") +
+            " lacks mating material.",
+      { kind: "resign", by },
+    );
+  };
   button("agree").onclick = () =>
     confirm(
       remote

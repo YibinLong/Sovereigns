@@ -18,8 +18,10 @@ export type Declaration =
   | { kind: "agreement" }
   | { kind: "claim"; intended?: MoveIntent };
 
+type Resignation =
+  { reason: "resignation"; winner: Color } | { reason: "no-mating-material" };
 export type Result =
-  | { reason: "resignation"; winner: Color }
+  | Resignation
   | { reason: "agreement" | "threefold" | "50-move" }
   | { reason: "checkmate"; winner: Color }
   | { reason: "stalemate" | "insufficient-material" | "fivefold" | "75-move" };
@@ -122,17 +124,44 @@ export class Match {
       );
     });
   }
+  // Resignation depends on whether the other side could ever give mate,
+  // even with help. This material test does not search for locked positions.
+  resignation(by: Color): Resignation {
+    if (by !== "w" && by !== "b") throw new Error("Invalid side");
+    const winner = by === "w" ? "b" : "w";
+    const win = { reason: "resignation", winner } as const;
+    const draw = { reason: "no-mating-material" } as const;
+    const pieces = this.#board
+      .board()
+      .flat()
+      .filter((p) => p !== null)
+      .filter((p) => p.type !== "k");
+    const army = pieces.filter((p) => p.color === winner);
+    if (!army.length) return draw;
+    // Defending pieces can make even a lone knight's check inescapable.
+    // A queen alone cannot provide that help.
+    if (army.length === 1 && army[0].type === "n")
+      return pieces.some((p) => p.color === by && p.type !== "q") ? win : draw;
+    if (army.every((p) => p.type === "b")) {
+      // Include promoted bishops. With only one diagonal color, a pawn,
+      // knight or opposite-color bishop can help close an escape square.
+      const shade = this.#board.squareColor(army[0].square);
+      const help = pieces.some(
+        (p) =>
+          p.type === "p" ||
+          p.type === "n" ||
+          (p.type === "b" && this.#board.squareColor(p.square) !== shade),
+      );
+      return help ? win : draw;
+    }
+    return win;
+  }
   declare(action: Declaration) {
     if (this.result) throw new Error("Match finished");
     let result: Result;
     switch (action.kind) {
       case "resign":
-        if (action.by !== "w" && action.by !== "b")
-          throw new Error("Invalid side");
-        result = {
-          reason: "resignation",
-          winner: action.by === "w" ? "b" : "w",
-        };
+        result = this.resignation(action.by);
         break;
       case "agreement":
         result = { reason: "agreement" };

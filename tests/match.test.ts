@@ -147,3 +147,35 @@ test("divergence, gaps, stale orders and declarations cannot silently append", (
   expect(aligned.ply).toBe(1);
   expect(client.save()).toEqual(before);
 });
+
+test.each([
+  ["7k/8/8/8/8/8/R7/K7 w - - 0 1", "w"],
+  ["7k/8/8/8/8/8/r7/K7 b - - 0 1", "b"],
+  ["6nk/8/8/8/8/8/Q7/K7 w - - 0 1", "w"],
+  ["6bk/8/8/8/8/8/R7/K7 w - - 0 1", "w"],
+  ["6bk/5b2/8/8/8/8/Q7/K7 w - - 0 1", "w"],
+] as const)("resignation draws without mating material in %s", (fen, by) => {
+  const game = new Match(fen);
+  expect(game.result).toBeUndefined();
+  const preview = game.resignation(by);
+  expect(preview).toEqual({ reason: "no-mating-material" });
+  expect(game.result).toBeUndefined();
+  game.declare({ kind: "resign", by });
+  expect(game.result).toEqual(preview);
+  expect(Match.restore(game.save()).result).toEqual(preview);
+});
+
+test("resignation distinguishes an impossible mate from a possible assisted mate", () => {
+  // The defending rook or knight occupies the king's last escape square.
+  for (const [fen, from, to] of [
+    ["k1K5/r2N4/8/8/8/8/8/8 w - - 0 1", "d7", "b6"],
+    ["k1B5/n1K5/8/8/8/8/8/8 w - - 0 1", "c8", "b7"],
+  ] as const) {
+    const game = new Match(fen);
+    expect(game.resignation("b")).toEqual({
+      reason: "resignation",
+      winner: "w",
+    });
+    expect(play(game, from, to).san).toMatch(/#$/);
+  }
+});

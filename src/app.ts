@@ -62,13 +62,11 @@ async function boot() {
     if ((animate || declaration) && perspective === "mortal") show("general");
     const ending = document.querySelector<HTMLElement>("#ending")!;
     const reason = match.result?.reason;
-    ending.hidden = reason !== "checkmate" && reason !== "resignation";
+    const resigned =
+      reason === "resignation" || reason === "no-mating-material";
+    ending.hidden = reason !== "checkmate" && !resigned;
     ending.textContent =
-      reason === "checkmate"
-        ? "Checkmate"
-        : reason === "resignation"
-          ? "Resignation"
-          : "";
+      reason === "checkmate" ? "Checkmate" : resigned ? "Resignation" : "";
     status.value = label(match.result, match);
     const notice = document.querySelector<HTMLElement>("#notice")!;
     const message = remote?.notice ?? session.notice;

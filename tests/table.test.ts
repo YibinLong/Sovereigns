@@ -83,3 +83,21 @@ test("rematches require two players and preserve the command sequence across rou
   expect(t.color("w")).toBe("w");
   expect(t.game.ply).toBe(0);
 });
+
+test("the room adjudicates resignation by seat, then permits a rematch after the draw", () => {
+  const table = new Table({
+    version: 9,
+    record: {
+      version: 1,
+      initialFen: "7k/8/8/8/8/8/R7/K7 b - - 0 1",
+      moves: [],
+    },
+  });
+  table.apply("w", command("resign", 9));
+  const restored = new Table(table.save());
+  expect(restored.game.result).toEqual({ reason: "no-mating-material" });
+  restored.apply("b", command("rematch", 10));
+  restored.apply("w", command("playAgain", 11));
+  expect(restored.game.result).toBeUndefined();
+  expect(restored.round).toBe(2);
+});
