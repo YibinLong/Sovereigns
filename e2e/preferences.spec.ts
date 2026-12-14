@@ -1,6 +1,6 @@
 import { settledBoard } from "./settled";
 import { writeFile } from "node:fs/promises";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 test("Throne weather follows reduced motion and leaves General lighting intact", async ({
   page,
@@ -28,6 +28,10 @@ test("Throne weather follows reduced motion and leaves General lighting intact",
     .toBe(false);
   await page.click("#general");
   const after = await settledBoard(page);
+  await compareLighting(page, baseline, after);
+});
+
+async function compareLighting(page: Page, baseline: Buffer, after: Buffer) {
   if (after.equals(baseline)) return;
   // Chrome can round a specular highlight by one channel level after a
   // view change. Bound the total error across the entire RGBA image.
@@ -53,7 +57,7 @@ test("Throne weather follows reduced motion and leaves General lighting intact",
     await writeFile(test.info().outputPath("after.png"), after);
   }
   expect(error).toBeLessThanOrEqual(1);
-});
+}
 
 test("shared-screen turns change orientation on skip, reload and instant play", async ({
   page,
@@ -69,12 +73,10 @@ test("shared-screen turns change orientation on skip, reload and instant play", 
   await page.mouse.click(610, 370);
   await expect(turn).toHaveText("Veil to move");
   await page.click("#skip");
-  const board = () =>
-    page.screenshot({ clip: { x: 270, y: 125, width: 620, height: 480 } });
   const veil = await settledBoard(page);
   await page.reload();
   await expect(turn).toHaveText("Veil to move", { timeout: 15000 });
-  await expect.poll(async () => veil.equals(await board())).toBe(true);
+  await compareLighting(page, veil, await settledBoard(page));
   await page.selectOption("#pace", "Instant");
   await page.mouse.click(545, 490);
   await page.mouse.click(545, 370);

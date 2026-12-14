@@ -38,6 +38,40 @@ body::after {
     radial-gradient(ellipse, transparent 53%, #10111c66);
   pointer-events: none;
 }
+[inert] button,
+[inert] select {
+  opacity: 0.45;
+}
+body:has(#arrival:not([hidden])) :is(canvas, #rim, footer em),
+body:has(#diagram:not([hidden])) #rim {
+  visibility: hidden;
+}
+#arrival:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  background: radial-gradient(ellipse, #111423d9, #141b2b66 65%, transparent);
+  text-align: center;
+}
+#arrival svg {
+  height: clamp(46px, 13vh, 110px);
+  filter: drop-shadow(0 0 14px #ffab376b);
+}
+#arrival h2 {
+  margin: 1.6vh 0;
+  font: normal clamp(28px, 5vw, 68px) Georgia, serif;
+  letter-spacing: 0.025em;
+  text-shadow: 0 3px 18px #090b14;
+}
+#arrival p {
+  margin: 0 0 4vh;
+  color: #f5d594;
+  text-transform: uppercase;
+  font: 600 11px system-ui;
+  letter-spacing: 0.24em;
+}
 header,
 footer {
   position: fixed;

@@ -26,6 +26,8 @@ Three repetitions and 100 reversible half-moves make the current position claima
 
 Run `npm run dev` and open the printed address. Click a piece, then a highlighted destination. Both players share the same screen. The circular arrow flips the board.
 
+While the court loads, choose **Play now on Map** to move immediately or **Invite friend** to create an online room. The game stays on Map until you select a 3D view. The same move history, board orientation and selected square carry over.
+
 - **General** starts at a tactical angle. Drag sideways to orbit or down to approach an overhead view. Click General again to recenter. The numbers and letters follow the rim. Gold corners mark the last move’s origin and a full gold frame marks its destination. Hide both marks and coordinates in Settings. Select a champion to see gold move rings and red capture rings.
 - **Map** shows the same match as a flat board with instant moves. Use the arrow keys to move focus and Enter or Space to select a square. You can also click. Files and ranks follow the board when flipped. A red ring indicates a capture and a red square marks the threatened or defeated king. Switch views mid-selection to finish a move in 3D. If the main court model fails to load, Map opens automatically. Reload to retry 3D.
 - **Throne** faces the opposing Sovereign and includes the reserves. Click the tiles to play when a foreground figure overlaps the next rank. With Epic or Classic tempo, the near Sovereign signals an accepted order by raising two fingers. Close-ups hide the throne. Enable the steady camera in Settings to keep the wide view during combat.
