@@ -101,6 +101,12 @@ python -m venv .tools/sound
 
 The score uses seeded synthesis with no sample library. A dedicated browser worker in src/audio/sounds.ts generates short effects at 32 kHz. The mixer schedules them against the audio clock using the same contact fraction as the capture animation.
 
+## Selection profiling
+
+Run `node tools/selection.mjs` against the preview on port 4173 or append a deployed origin. Chrome alternates between the two center pawns at 1920 × 1080. Each view reports its first selection separately and summarizes 40 more. Times in milliseconds start at the click timestamp. The handler value includes dispatch delay. Submit measures the first WebGL draw for the selection ring, identified by its index count. Update the probe if the ring geometry changes.
+
+Paint uses Chrome Event Timing for the next paint after a click. It is rounded and may exclude events below the reporting threshold. Read the sample count beside each metric. The probe measures browser behavior and cannot measure the physical display.
+
 ## Capture profiling
 
 Run `node tools/profile.mjs https://sovereigns.valley-of-kings.workers.dev` with the project Node toolchain. It opens a clean local match in Chrome at 1920 x 1080. It reports the renderer, first playable transfer and browser animation-frame cadence during two Epic knight captures. The optional URL defaults to the Vite preview on port 4173. The measurements cover callback timing, not GPU presentation or display latency.

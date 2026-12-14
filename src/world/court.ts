@@ -268,12 +268,14 @@ export async function createCourt(
   ring.material = highlight;
   ring.setEnabled(false);
   const rings = [ring];
+  let marksChanged = false;
   const destinations = new Set<Square>();
   function mark(
     selected: Square | undefined,
     targets: { to: Square; captured?: string }[],
   ) {
-    dirty = true;
+    // The rings don't cast shadows. A selection only needs a color pass.
+    marksChanged = true;
     destinations.clear();
     for (const r of rings) r.setEnabled(false);
     if (!selected) return;
@@ -293,6 +295,7 @@ export async function createCourt(
   }
   function sync(game: Match, mode: Pace = "Instant", declaration = false) {
     skip();
+    dirty = true;
     const last = game.history.at(-1);
     lastMove = last?.move;
 
@@ -483,10 +486,6 @@ export async function createCourt(
     skip();
     if (orientation !== viewpoint.flip) return;
     camera.getViewMatrix(true);
-    for (const { root } of actors.values()) {
-      root.computeWorldMatrix(true);
-      for (const child of root.getDescendants()) child.computeWorldMatrix(true);
-    }
     const ray = scene.createPickingRay(
       e.offsetX,
       e.offsetY,
@@ -506,6 +505,14 @@ export async function createCourt(
     ) {
       select(tile);
       return;
+    }
+    // A skipped shot or instant move may have settled since the last render.
+    if (dirty) {
+      for (const { root } of actors.values()) {
+        root.computeWorldMatrix(true);
+        for (const child of root.getDescendants())
+          child.computeWorldMatrix(true);
+      }
     }
     const actor = scene.pickWithRay(
       ray,
@@ -538,7 +545,8 @@ export async function createCourt(
       dirty = true;
     }
     const ambient = sovereigns?.tick(now);
-    if (!ambient && !dirty) return;
+    if (!ambient && !dirty && !marksChanged) return;
+    marksChanged = false;
     sovereigns?.throne(
       viewpoint.mode === "throne" && !closeUp,
       viewpoint.flip,
