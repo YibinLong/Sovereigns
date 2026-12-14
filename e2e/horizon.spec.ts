@@ -1,4 +1,4 @@
-import { settledBoard } from "./settled";
+import { difference, settledBoard } from "./settled";
 import { expect, test } from "@playwright/test";
 
 test("the reserve formations animate only in Throne and respect reduced motion", async ({
@@ -70,4 +70,36 @@ test("the reserve standards remember a surrender after late loading and return u
   await page.click("#reset [value=new]");
   await expect(page.locator("output")).toHaveText("Dawn to move");
   expect((await flank()).equals(opening)).toBe(true);
+});
+
+test("water flows under the near arch and each seat has its own banner", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("#throne");
+  await page.waitForSelector("canvas[data-horizon=ready]");
+  const arch = () =>
+    page.screenshot({ clip: { x: 249, y: 663, width: 72, height: 48 } });
+  const pennant = () =>
+    page.screenshot({ clip: { x: 364, y: 647, width: 21, height: 37 } });
+  const movement = async () => {
+    const before = await arch();
+    await page.waitForTimeout(260);
+    return difference(page, before, await arch(), "max");
+  };
+  await expect.poll(movement).toBeGreaterThan(10);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(movement).toBeLessThanOrEqual(1);
+  const dawn = await pennant();
+  await page.click("#flip");
+  await expect
+    .poll(async () => difference(page, dawn, await pennant()))
+    .toBeGreaterThan(10);
+  expect(await movement()).toBeLessThanOrEqual(1);
+  await page.click("#flip");
+  await expect
+    .poll(async () => difference(page, dawn, await pennant(), "max"))
+    .toBeLessThanOrEqual(1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(movement).toBeGreaterThan(10);
 });

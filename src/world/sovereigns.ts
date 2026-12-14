@@ -1,3 +1,4 @@
+import { makeBridge } from "./bridge";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import type { Scene } from "@babylonjs/core/scene";
@@ -131,17 +132,16 @@ export async function makeSovereigns(
   });
   const hosts = geometry && makeHosts(scene, geometry);
   const daylight = sunbreak(scene);
+  const bridge = makeBridge(scene);
   const hands = makeThrone(
     scene,
     meshes.find((m) => m.name === "Throne")!,
   );
   function throne(visible: boolean, flip: boolean, gesture: number) {
     hands(visible, flip, gesture);
-    daylight(
-      visible,
-      flip,
-      preferences.reduced ? 0 : Math.max(0, lastFrame) / 1000,
-    );
+    const time = preferences.reduced ? 0 : Math.max(0, lastFrame) / 1000;
+    bridge(visible, flip, time);
+    daylight(visible, flip, time);
   }
   const gods = ["Veil", "Dawn"].map((name, i) => {
     const sign = i ? -1 : 1;
