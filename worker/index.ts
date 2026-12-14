@@ -153,7 +153,7 @@ export class Room extends DurableObject<Env> {
     const opponent = seat === "w" ? "b" : "w";
     const state: Snapshot = {
       ...this.state().save(),
-      seat,
+      seat: this.state().color(seat),
       joined: !!seats.b,
       connected: this.ctx
         .getWebSockets(opponent)

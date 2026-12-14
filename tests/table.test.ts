@@ -48,3 +48,38 @@ test("draw offer is versioned, survives wakeup and cannot be self accepted", () 
   expect(restored.offer).toBeUndefined();
   expect(restored.game.ply).toBe(1);
 });
+
+test("rematches require two players and preserve the command sequence across rounds", () => {
+  let t = new Table();
+  for (const kind of ["rematch", "playAgain", "withdraw", "declineRematch"])
+    expect(() => t.apply("w", command(kind, 0))).toThrow();
+  t.apply("w", command("resign", 0));
+  expect(() => t.apply("b", command("playAgain", 1))).toThrow();
+  t.apply("b", command("rematch", 1));
+  t = new Table(t.save());
+  expect(t.rematch).toBe("b");
+  expect(() => t.apply("b", command("playAgain", 2))).toThrow();
+  expect(() => t.apply("w", command("withdraw", 2))).toThrow();
+  t.apply("b", command("withdraw", 2));
+  expect(() => t.apply("w", command("playAgain", 2))).toThrow(/changed/);
+  t.apply("w", command("rematch", 3));
+  t.apply("b", command("declineRematch", 4));
+  expect(t.game.result).toEqual({ reason: "resignation", winner: "b" });
+  t.apply("w", command("rematch", 5));
+  t.apply("b", command("playAgain", 6));
+  t = new Table(t.save());
+  expect(t.round).toBe(2);
+  expect(t.game.result).toBeUndefined();
+  expect(t.rematch).toBeUndefined();
+  const move = { from: "d2", to: "d4", expectedPly: 0 };
+  expect(() => t.apply("w", command("move", 0, move))).toThrow(/changed/);
+  expect(() => t.apply("w", command("move", 7, move))).toThrow(/turn/);
+  t.apply("b", command("move", 7, move));
+  t.apply("b", command("resign", 8));
+  expect(t.game.result).toEqual({ reason: "resignation", winner: "b" });
+  t.apply("b", command("rematch", 9));
+  expect(t.rematch).toBe("w");
+  t.apply("w", command("playAgain", 10));
+  expect(t.color("w")).toBe("w");
+  expect(t.game.ply).toBe(0);
+});
