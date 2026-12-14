@@ -15,6 +15,7 @@ export function installPreferences(online: boolean) {
     dialog.showModal();
   controls.alternate.closest("label")!.hidden = online;
   let userReduced = false;
+  let systemReduced = system.matches;
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
     for (const name of fields) controls[name].checked = saved?.[name] === true;
@@ -27,7 +28,7 @@ export function installPreferences(online: boolean) {
       return controls.unmarked.checked;
     },
     get reduced() {
-      return system.matches || userReduced;
+      return systemReduced || userReduced;
     },
     get fixed() {
       return controls.fixed.checked;
@@ -41,10 +42,11 @@ export function installPreferences(online: boolean) {
     changed: () => {},
   };
   function refresh() {
+    systemReduced = system.matches;
     controls.reduce.checked = preferences.reduced;
-    controls.reduce.disabled = system.matches;
+    controls.reduce.disabled = systemReduced;
     document.querySelector<HTMLElement>("#motion-source")!.hidden =
-      !system.matches;
+      !systemReduced;
     document.querySelector<HTMLSelectElement>("#pace")!.title =
       preferences.reduced ? "Reduced motion overrides tempo" : "";
     preferences.changed();
