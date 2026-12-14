@@ -11,7 +11,7 @@ from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 vertices, faces, colors = [], [], []
 
-def skin(rows, color, closed=True, fabric=False):
+def skin(rows, color, closed=True, fabric=False, pigment_alpha=1):
     start = len(vertices)
     width = len(rows[0])
     for j,row in enumerate(rows):
@@ -19,7 +19,7 @@ def skin(rows, color, closed=True, fabric=False):
             vertices.append((x,y,z))
             rgb = color(i,j) if callable(color) else color
             fog = min(.56, .009 + .48 * max(0, -z/6)**2)
-            colors.append([a*(1-fog)+b*fog for a,b in zip(rgb, (.14,.13,.18))]+[0 if fabric else 1])
+            colors.append([a*(1-fog)+b*fog for a,b in zip(rgb, (.14,.13,.18))]+[0 if fabric else pigment_alpha])
             if j and (closed or i<width-1):
                 a = start + j*width+i
                 b = start + j*width+(i+1)%width
@@ -65,6 +65,62 @@ def arc(color,r,z,y,t):
     for a,b in zip(path,path[1:]):
         rod(color,a,b,t,t)
 
+def nightfall():
+    # A separate pleated veil falls from the cheekbones to the breast.
+    rows=[]
+    for j in range(20):
+        t=j/19
+        row=[]
+        for i in range(65):
+            u=(i-32)/32
+            fall=1-u*u
+            fold=.063*cos(23*u+.65*t)+.024*cos(41*u-2*t)
+            row.append((u*(.73+.42*t*t),
+                       -.79-.51*fall-1.05*t-1.26*t*t*fall-(.34+t)*fold,
+                       1.205-.23*fall-t*(1.33+1.04*(1-abs(u)))+.5*fold*t))
+        rows.append(row)
+    skin(rows,(.009,.008,.033),False,pigment_alpha=.25)
+    for row in (rows[0],rows[-1]):
+        for a,b in zip(row,row[1:]):
+            rod(trim,a,b,.015,.015,5)
+    for i in range(0,65,8):
+        x,y,z=rows[-1][i]
+        rod(trim,(x,y,z),(x,y,z-.19),.027,.003,5)
+        orb(glow,x,y,z-.18,.021,.018,.027,6)
+    # Sweep silver horns up from the temples, framing the spires.
+    for s in [-1,1]:
+        path=[]
+        for i in range(25):
+            t=i/24
+            path.append((s*(.92+1.42*t-.32*t*t),-.95+.89*t,
+                         1.44+.51*t+1.53*t*t,.135*(1-t)+.002,.11*(1-t)+.002))
+        loft(trim,path,10)
+        for i in (8,12,16):
+            x,y,z=path[i][:3]
+            rod(trim,(x,y,z),(x,y,z-.83),.011,.007,5)
+            orb(glow,x,y,z-.83,.031,.028,.065,8)
+
+def solar_disc():
+    # The eclipsed sun sits just inside the open arcade behind the head.
+    rows=[[(r*sin(tau*i/96),1.36,1.32+r*cos(tau*i/96))
+           for i in range(96)] for r in (.01,1.74)]
+    skin(rows,shadow,pigment_alpha=.5)
+    arc(glow,1.74,1.32,1.35,.028)
+    for s in [-1,1]:
+        # Gold cheek inlays converge beneath the chin.
+        line=[(.6,-.785,1.28),(.57,-.9,1.03),(.43,-.91,.71),
+              (.36,-.89,.43),(.11,-.96,.18),(0,-.91,.11)]
+        line=[(s*x,y,z) for x,y,z in line]
+        for a,b in zip(line,line[1:]):
+            rod(trim,a,b,.023,.022)
+        orb(glow,s*.554,-.93,.994,.023,.018,.047,8)
+        for j in range(3):
+            x=.48-.056*j
+            rod(trim,(s*x,-.962,1.095),(s*(x-.023),-.978,.88+.066*j),.018,.003)
+    orb(trim,0,-1.01,.224,.079,.045,.136,8)
+    orb(glow,0,-1.055,.245,.026,.017,.049,8)
+    rod(trim,(0,-1.026,.47),(0,-.965,.05),.023,.016)
+
 def visage():
     # Sculpt the bridge, orbital hollows, cheeks, mouth and chin in one continuous mask.
     rows=[]
@@ -105,12 +161,14 @@ def visage():
         rod(tint(face,.12),(0,-.932,.6),(s*.196,-.907,.61),.015,.004)
         rod(shadow,(s*.066,-1.041,.843),(s*.156,-1.019,.857),.016,.004)
     if dawn:
+        solar_disc()
         # A sunburst diadem that descends over the brow.
         for i in range(-5,6):
             rod(trim,(0,-1.39,1.53),(.18*i,-1.315,2.82-abs(i)*.18),.058,0,6)
         orb(trim,0,-1.44,1.63,.243,.11,.243)
         orb(glow,0,-1.541,1.63,.119,.061,.119)
     else:
+        nightfall()
         # Thread the starlit veil down the sides of the face.
         rng=Random(3)
         for s in [-1,1]:

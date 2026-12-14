@@ -39,8 +39,16 @@ test("the streamed horizon retains its pivots, materials and gesture weights", a
         expect(weights.some((w) => w === 1)).toBe(true);
         expect(weights.some((w) => Math.abs(w - 0.75) < 0.001)).toBe(true);
       } else {
-        const mask = new Set(colors.filter((_, i) => i % 4 === 3));
-        expect(mask).toEqual(new Set([0, 1]));
+        const tags = colors.filter((_, i) => i % 4 === 3);
+        const mask = new Set(tags.map((a) => Math.round(a * 4)));
+        const special = name === "VeilMask" ? 1 : name === "DawnMask" ? 2 : 0;
+        expect(mask).toEqual(new Set([0, 4, special]));
+        // Interpolation across a material boundary could turn part of the
+        // hood into sky. Every face must use one constant alpha tag.
+        const indices = mesh.getIndices()!;
+        expect(
+          indices.every((v, i) => tags[v] === tags[indices[i - (i % 3)]]),
+        ).toBe(true);
       }
     }
   } finally {
