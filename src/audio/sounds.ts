@@ -151,6 +151,49 @@ function makeSounds() {
     bell(220, 0.31, 0);
     bell(146.83, 0.29, 0.5);
   });
+
+  // Build one cycle of the vowel per pitch. Each singer reads it at a
+  // slightly different speed with independent breath and vibrato.
+  function choir(f: number, at: number, gain: number, decay = 0.61) {
+    const cycle = new Float32Array(2048);
+    for (let h = 1; h * f < 3400; h++) {
+      const peak = (center: number, width: number) =>
+        Math.exp(-(((h * f - center) / width) ** 2));
+      const level =
+        0.46 / h +
+        0.27 * peak(510, 119) +
+        0.12 * peak(940, 166) +
+        0.044 * peak(2500, 235);
+      for (let i = 0; i < cycle.length; i++)
+        cycle[i] += level * Math.sin((2 * Math.PI * h * i) / cycle.length);
+    }
+    for (let i = 0; i < 6; i++) {
+      const pitch = f * (1 + 0.004 * random());
+      const drift = random() * Math.PI;
+      const speed = 27 + random() * 5;
+      layer(at + 0.037 * (1 + random()), 0.21, decay, (t) => {
+        const phase =
+          pitch * t + drift + 0.00016 * pitch * Math.sin(t * speed + drift);
+        const index = (phase - Math.floor(phase)) * cycle.length;
+        const j = Math.floor(index);
+        const v =
+          cycle[j] + (index - j) * (cycle[(j + 1) % cycle.length] - cycle[j]);
+        return (v * gain * (1 + 0.13 * Math.sin(t * 5 + drift))) / Math.sqrt(6);
+      });
+    }
+  }
+  for (const dawn of [true, false]) {
+    render(dawn ? "dawnLoss" : "veilLoss", 2.32, () => {
+      choir(73.42, 0, 0.18);
+      const call = dawn ? 146.83 : 174.61;
+      const answer = dawn ? 220 : 146.83;
+      choir(call, 0, 0.4, 0.35);
+      choir(call * 2, 0.025, 0.19, 0.29);
+      choir(answer, 0.43, 0.4);
+      choir(answer * 2, 0.47, 0.2);
+      noise(370, 0.099, 0.44, 0.04, 0.23);
+    });
+  }
 }
 makeSounds();
 self.close();

@@ -69,3 +69,58 @@ test("an unavailable score does not block play", async ({ page }) => {
   await page.waitForSelector("#skip", { state: "hidden" });
   expect(errors).toEqual([]);
 });
+
+test("skipping a queen loss cancels its chant and restores the score without moving the music slider", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start,
+      stop = AudioBufferSourceNode.prototype.stop;
+    const target = AudioParam.prototype.setTargetAtTime,
+      cancel = AudioParam.prototype.cancelScheduledValues;
+    const beds = new WeakSet<AudioParam>();
+    AudioParam.prototype.setTargetAtTime = function (value, time, speed) {
+      if (Math.abs(value - 0.045) < 0.00001) beds.add(this);
+      if (beds.has(this) && value === 1 && Math.abs(speed - 0.09) < 0.0001)
+        document.body.dataset.restored = "yes";
+      return target.call(this, value, time, speed);
+    };
+    AudioParam.prototype.cancelScheduledValues = function (time) {
+      if (beds.has(this)) document.body.dataset.cleared = "yes";
+      return cancel.call(this, time);
+    };
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration === 2.32) {
+        const samples = this.buffer.getChannelData(0);
+        const peak = samples.reduce((v, s) => Math.max(v, Math.abs(s)), 0);
+        if (peak > 0.05 && peak < 1) document.body.dataset.chant = "ready";
+      }
+      return start.apply(this, args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if (this.buffer?.duration === 2.32) document.body.dataset.stopped = "yes";
+      return stop.apply(this, args);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("output")).toHaveText("Dawn to move", {
+    timeout: 20000,
+  });
+  await page.click("#sound");
+  await page.fill("#music", "31");
+  await page.keyboard.press("Escape");
+  await page.selectOption("#pace", "Instant");
+  for (const move of ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qc4", "Bxc4"]) {
+    if (move === "Bxc4") await page.selectOption("#pace", "Epic");
+    await page.click("#journal");
+    await page.fill("#notation", move);
+    await page.press("#notation", "Enter");
+  }
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-chant", "ready");
+  await page.click("#skip");
+  for (const attr of ["stopped", "cleared", "restored"])
+    await expect(body).toHaveAttribute("data-" + attr, "yes");
+  await page.click("#sound");
+  await expect(page.locator("#music")).toHaveValue("31");
+});
