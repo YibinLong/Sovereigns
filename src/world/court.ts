@@ -42,6 +42,7 @@ export async function createCourt(
   canvas: HTMLCanvasElement,
   preferences: Preferences,
   select: (s: Square) => void,
+  graphics: (available: boolean) => void,
 ) {
   let active:
     | {
@@ -69,6 +70,9 @@ export async function createCourt(
     canvas.dispatchEvent(new Event("settled"));
   }
   const engine = new Engine(canvas, true, { alpha: true });
+  engine.onContextLostObservable.add(() => graphics(false));
+  // Babylon rebuilds buffers and textures after the canvas restoration event.
+  engine.onContextRestoredObservable.add(() => graphics(true));
   function setScale(factor: number) {
     if (engine.getHardwareScalingLevel() !== factor)
       engine.setHardwareScalingLevel(factor);

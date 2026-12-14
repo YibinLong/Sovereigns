@@ -315,31 +315,64 @@ async function boot() {
 
   // The room, journal and tactical board stay usable while the renderer
   // downloads. A player may even finish a game during shader compilation.
+  const cameras = views.map((id) => {
+    const button = document.querySelector<HTMLButtonElement>("#" + id)!;
+    return { button, title: button.title };
+  });
+  function controls(reason?: string) {
+    for (const { button, title } of cameras) {
+      button.disabled = !!reason;
+      button.title = reason ?? title;
+    }
+  }
+  let deviceReady = true;
+  let readyCourt: typeof court;
+  function attach(scene: NonNullable<typeof court>) {
+    scene.mark(selected, selected ? match.legal(selected) : []);
+    court = scene;
+    controls();
+    show(perspective);
+  }
+  function graphics(available: boolean) {
+    deviceReady = available;
+    if (!available) {
+      const interrupted = court;
+      court = undefined;
+      controls("3D interrupted · continue on Map");
+      show("map");
+      if (!remote) status.value = label(match.result, match);
+      interrupted?.skip();
+    } else if (readyCourt) {
+      // Stay on Map so a restored device cannot move a square under a click.
+      readyCourt.sync(match);
+      attach(readyCourt);
+    }
+  }
   try {
     const { createCourt } = await import("./world/court");
-    const scene = await createCourt(canvas, preferences, (s) => {
-      if (court && perspective !== "map") select(s);
-    });
+    const scene = await createCourt(
+      canvas,
+      preferences,
+      (s) => {
+        if (court && perspective !== "map") select(s);
+      },
+      graphics,
+    );
     const initial = match,
       ply = match.ply,
       finished = !!match.result;
     scene.view("general", flip);
     scene.sync(match);
     await scene.ready();
+    readyCourt = scene;
+    if (!deviceReady) return;
     if (initial !== match || ply !== match.ply || finished !== !!match.result)
       scene.sync(match);
-    scene.mark(selected, selected ? match.legal(selected) : []);
-    court = scene;
-    for (const id of views)
-      document.querySelector<HTMLButtonElement>("#" + id)!.disabled = false;
-    show(perspective);
+    attach(scene);
   } catch (error) {
     console.warn("3D board unavailable. Using Map.", error);
-    for (const id of views) {
-      const button = document.querySelector<HTMLButtonElement>("#" + id)!;
-      button.disabled = true;
-      button.title = "3D unavailable · reload to retry";
-    }
+    readyCourt = court = undefined;
+    controls("3D unavailable · reload to retry");
     show("map");
   }
   if (!remote) status.value = label(match.result, match);
