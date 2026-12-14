@@ -246,3 +246,11 @@ Inspected both seats at 1600 × 900 and 1024 × 768. Reduced-motion screenshot c
 The first live arcade check exposed a timing issue. Switching on system reduced motion could freeze the water and flags mid-animation until a board flip, with the Settings checkbox still editable. The renderer and controls now read a shared snapshot of the media preference. Throne draws one final resting frame that resets the formations, bridge and both courts, including the hidden figure.
 
 The new Chrome test compares both horizons to a still launch after a motion cycle. Both motion tests passed three consecutive times each. Type checks, lint, 87 unit tests, production build and all 38 Chrome tests passed.
+
+## Release verification and restart profiling
+
+The deployed client index-XTsTJtU_.js passed the two motion checks, a local match through mate and restart, one-use online invitation through mate, and reconnect with battlefield damage. A separate live 126-ply match restored the guest at ply 80, ended in Veil checkmate and reproduced the exact move list on both seats. Synchronous message processing over the final 26 plies had medians of 1.1 ms and p95 of 7.5 and 7.7 ms, excluding network time and rendering. A clean git archive of efdffd8 with Node 24.24.0 passed npm ci, type checks, lint, 87 unit tests, build and 38 Chrome tests. The large lazy Babylon chunk still triggers Vite’s size warning.
+
+Ran tools/restarts.mjs twice on the production preview at 1920 × 1080, Chrome 159 headless, RTX 3070 ANGLE D3D11, WebGL 2. Over 32 Throne resets with capture pairs, JS heap after collection went from 28,523 to 28,444 KiB and backing storage stayed at 26,820 KiB. The direct input run held at 516 nodes. Browser editing added one node per move, also reproduced in an isolated input without the game. Both runs held at 1,689 buffers, five textures, 21 programs, 458 vertex arrays and one framebuffer in the sampled allocation balances. This covers repeated Instant games on one desktop, not driver memory or all devices.
+
+For subsequent work, start from README.md and run the two profiles after changing mesh lifetime or scene disposal. Preserve the Map fallback and test against the public origin after deployment. WebGPU and additional devices remain unverified.

@@ -121,6 +121,12 @@ Add `--throne` to sample WebGL draw calls on twelve stationary frames before the
 
 The 3D canvas can temporarily render at 80% or 62.5% of its normal width and height during sustained slow motion playback. It stays at least 600 pixels high when the viewport allows it. Controls and the map retain their CSS dimensions. Skipping or finishing restores the full board. To run a controlled slowdown and verify the next move, build first and run `npm run e2e -- resolution.spec.ts`.
 
+## Restart profiling
+
+Run `node tools/restarts.mjs` against the production preview on port 4173 or supply a URL. In a fresh Chrome profile, the script plays 32 four-ply games through the match log in Throne at Instant tempo. Each game includes two captures. After each reset it asks Chrome to collect garbage and samples the JS heap, backing stores, document nodes, listeners and WebGL create/delete counts. The latter measure explicit resource management only. They do not measure GPU memory in bytes.
+
+The default run assigns the notation value directly before submitting. Repeat with `--edit` to include browser editing. In Chrome 159, filling and clearing even a standalone input retained an extra node per edit over 160 edits. Compare the two modes before attributing node growth to board resets.
+
 ## Throne reserves
 
 Pass `--throne` to tools/profile.mjs to include the distant armies during captures. The tactical view continues to render on demand. First entry into Throne or Mortal downloads the Sovereigns and starts formation.worker.ts to construct the roads, troops, standards and flocks. The worker transfers its arrays once and exits. In hosts.ts the UV x coordinate selects the kind of animation. Nonnegative values follow the fabric from the pole to the tail, -1 denotes architecture and soldiers, and -2 marks birds. The UV y coordinate is cloth height or a seeded animation phase. Color alpha supplies the motion weight. Keep all four arrays aligned when changing formation.ts.
